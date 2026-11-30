@@ -56,6 +56,16 @@
 * **Verificación:** Opera exclusivamente sobre `suscripciones_proveedor` sin llamadas HTTP externas ni dependencias de SUNAT real.
 * **Impacto:** Cero riesgo de timeouts o fallos externos en demostración.
 
+### Flujo 7 · Despliegue Cloud (`Render` + `Netlify` + `Enzonic MySQL`)
+* **Verificación sobre `origin/main` (`4149664`, `319b384`, `79a2afe`):**
+  - `compunex-backend/Dockerfile` ejecuta `java -jar app.jar` sin parámetro `--spring.profiles.active`.
+  - `application.properties` usa `server.port=${PORT:8080}` y Enzonic MySQL (`main`, `sslMode=REQUIRED`).
+  - `netlify.toml` compila `compunex-frontend` en Node 20 (`npm run build` → `dist/compunex-frontend/browser`) usando `environment.prod.ts` (`https://compunex-backend.onrender.com/api/v1`).
+* **Reglas obligatorias de no interferencia:**
+  1. **NO** añadir `spring.profiles.active=dev` como default en `application.properties` (usar `application-local.yml` opt-in solo en local).
+  2. **NO** modificar `Dockerfile`, `netlify.toml` ni `environment.prod.ts`.
+  3. Toda llamada HTTP nueva en Angular debe usar `environment.apiUrl` (nunca `localhost` hardcodeado).
+
 ---
 
 ## 3. Alerta Técnica Pre-Implementación (Archivos Vacíos Detectados)

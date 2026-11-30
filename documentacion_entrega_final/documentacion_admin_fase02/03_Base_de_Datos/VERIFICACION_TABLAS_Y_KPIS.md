@@ -1,7 +1,8 @@
 # 03. Base de Datos MySQL 8.0 — Verificación de Tablas y Mapeo de los 20 KPIs
 
 > **Fase:** 02. Diseño (Verificación de Persistencia para Fase 03)  
-> **Motor:** MySQL 8.0 (`localhost:3306/compunex_b2b`, usuario `compunex_app`)  
+> **Motor:** MySQL 8.0 — Producción/Cloud: **Enzonic MySQL** (`esquema main`, `sslMode=REQUIRED`, configurado en `application.properties` para Render) · Desarrollo Local (perfil `local` opt-in): `localhost:3306/compunex_b2b` (`compunex_app`).  
+> **Nota de compatibilidad:** Las 3 tablas nuevas y la columna `motivo_moderacion` se crean automáticamente vía `spring.jpa.hibernate.ddl-auto=update` tanto en Enzonic (`main`) como en MySQL local (`compunex_b2b`) sin requerir intervención manual en Render.  
 > **Resultado del análisis del código real (`compunex-backend`):**
 > - **11 tablas** ya existen y están mapeadas con `@Entity`.
 > - **3 tablas nuevas** faltan implementar en Fase 03 (`solicitudes_proveedor`, `registros_auditoria`, `configuracion_plataforma`).
