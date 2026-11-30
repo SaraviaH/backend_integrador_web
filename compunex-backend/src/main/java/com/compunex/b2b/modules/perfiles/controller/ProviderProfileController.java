@@ -1,6 +1,7 @@
 package com.compunex.b2b.modules.perfiles.controller;
 
 import com.compunex.b2b.modules.perfiles.dto.request.ActivarProveedorRequestDTO;
+import com.compunex.b2b.modules.perfiles.dto.request.ActualizarPerfilProveedorRequestDTO;
 import com.compunex.b2b.modules.perfiles.dto.response.ActivarProveedorResponseDTO;
 import com.compunex.b2b.modules.perfiles.dto.response.ProveedorPerfilResponseDTO;
 import com.compunex.b2b.modules.perfiles.service.ProviderProfileService;
@@ -35,6 +36,18 @@ public class ProviderProfileController {
     )
     public ResponseEntity<ProveedorPerfilResponseDTO> obtenerMiPerfil(Authentication authentication) {
         return ResponseEntity.ok(providerProfileService.obtenerPerfilPorCorreo(authentication.getName()));
+    }
+
+    @PutMapping("/me/profile")
+    @PreAuthorize("hasRole('PROVEEDOR')")
+    @Operation(
+            summary = "[18] Actualizar perfil comercial del proveedor logueado",
+            description = "Actualiza los datos comerciales, dirección, teléfono, políticas e imágenes del proveedor autenticado."
+    )
+    public ResponseEntity<ProveedorPerfilResponseDTO> actualizarMiPerfil(
+            Authentication authentication,
+            @Valid @RequestBody ActualizarPerfilProveedorRequestDTO request) {
+        return ResponseEntity.ok(providerProfileService.actualizarPerfil(authentication.getName(), request));
     }
 
     @PostMapping("/me/activate")

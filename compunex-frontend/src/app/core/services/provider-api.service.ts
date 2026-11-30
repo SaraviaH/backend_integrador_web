@@ -119,6 +119,8 @@ interface BackendProveedorPerfilDTO {
   anosMercado?: string;
   descripcion?: string;
   politicaComercial?: string;
+  urlLogo?: string;
+  urlBanner?: string;
 }
 
 export interface ActivateProviderBackendRequest {
@@ -625,7 +627,9 @@ export class ProviderApiService {
             direccion: d.direccion,
             ciudad: d.ciudad,
             anosMercado: d.anosMercado,
-            politicaComercial: d.politicaComercial
+            politicaComercial: d.politicaComercial,
+            urlLogo: d.urlLogo ? resolveMediaUrl(d.urlLogo) : undefined,
+            urlBanner: d.urlBanner ? resolveMediaUrl(d.urlBanner) : undefined
           },
           timestamp: new Date().toISOString()
         }))
@@ -685,30 +689,38 @@ export class ProviderApiService {
    */
   public updateProfile(data: UpdateProviderProfileRequest & { anosMercado?: string }): Observable<ApiResponse<ProviderProfile>> {
     if (!environment.useMock) {
-      return this.getProfile().pipe(
-        switchMap(current =>
-          this.activateProvider({
-            ruc: current.data.ruc,
-            razonSocial: current.data.razonSocial,
-            nombreComercial: data.nombreComercial || current.data.nombreComercial,
-            telefonoContacto: data.telefono || current.data.telefono,
-            direccion: data.direccion || current.data.direccion,
-            ciudad: data.ciudad || current.data.ciudad || 'Lima',
-            anosMercado: data.anosMercado || current.data.anosMercado,
-            descripcion: data.descripcion || current.data.descripcion,
-            politicaComercial: data.politicaComercial ?? current.data.politicaComercial
-          }).pipe(
-            switchMap(() => this.getProfile()),
-            map(refreshed => ({
-              ...refreshed,
-              data: {
-                ...refreshed.data,
-                urlLogo: data.urlLogo ?? refreshed.data.urlLogo,
-                urlBanner: data.urlBanner ?? refreshed.data.urlBanner
-              }
-            }))
-          )
-        )
+      const payload = {
+        nombreComercial: data.nombreComercial,
+        telefonoContacto: data.telefono,
+        direccion: data.direccion,
+        ciudad: data.ciudad || 'Lima',
+        anosMercado: data.anosMercado,
+        descripcion: data.descripcion,
+        politicaComercial: data.politicaComercial,
+        urlLogo: data.urlLogo,
+        urlBanner: data.urlBanner
+      };
+      return this.http.put<BackendProveedorPerfilDTO>(`${this.baseUrl}/providers/me/profile`, payload).pipe(
+        map(d => ({
+          success: true,
+          message: 'Perfil corporativo actualizado correctamente',
+          data: {
+            id: d.proveedorId,
+            razonSocial: d.razonSocial,
+            ruc: d.identificacionFiscal,
+            nombreComercial: d.nombreComercial,
+            descripcion: d.descripcion,
+            telefono: d.telefonoContacto,
+            correoContacto: d.correoContacto,
+            direccion: d.direccion,
+            ciudad: d.ciudad,
+            anosMercado: d.anosMercado,
+            politicaComercial: d.politicaComercial,
+            urlLogo: d.urlLogo ? resolveMediaUrl(d.urlLogo) : data.urlLogo,
+            urlBanner: d.urlBanner ? resolveMediaUrl(d.urlBanner) : data.urlBanner
+          },
+          timestamp: new Date().toISOString()
+        }))
       );
     }
 

@@ -50,6 +50,11 @@ public class AdminDashboardDTO {
     private long suscripcionesActivas;
     private long proveedoresConFacturacion;
 
+    // Retención / Recompra B2B (KPI-5)
+    private long compradoresUnicos;
+    private long compradoresRecurrentes;
+    private double tasaRecompraPorcentaje;
+
     @Data
     @Builder
     public static class SerieMensualDTO {

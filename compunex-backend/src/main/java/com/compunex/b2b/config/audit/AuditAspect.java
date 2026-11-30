@@ -1,10 +1,13 @@
 package com.compunex.b2b.config.audit;
 
+import com.compunex.b2b.modules.admin.entity.RegistroAuditoriaAdmin;
+import com.compunex.b2b.modules.admin.repository.RegistroAuditoriaAdminRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -22,6 +25,12 @@ import java.util.stream.Collectors;
 @Component
 @Slf4j
 public class AuditAspect {
+
+    @Autowired(required = false)
+    private RegistroAuditoriaAdminRepository auditRepository;
+
+    public AuditAspect() {
+    }
 
     @Around("@annotation(auditable)")
     public Object auditarOperacion(ProceedingJoinPoint joinPoint, Auditable auditable) throws Throwable {
@@ -44,7 +53,42 @@ public class AuditAspect {
             long duracionMs = (System.nanoTime() - startNanos) / 1_000_000L;
             log.info("[AUDIT_LOG] timestamp={} ip={} usuario={} accion={} metodo={} params={} resultado={} duracionMs={}",
                     timestamp, ipOrigen, usuario, accion, metodo, parametros, resultado, duracionMs);
+            persistirAuditoriaSegura(timestamp, ipOrigen, usuario, accion, metodo, parametros, resultado, duracionMs);
         }
+    }
+
+    private void persistirAuditoriaSegura(
+            Instant timestamp,
+            String ipOrigen,
+            String usuario,
+            String accion,
+            String metodo,
+            String parametros,
+            String resultado,
+            long duracionMs
+    ) {
+        if (auditRepository == null) {
+            return;
+        }
+        try {
+            RegistroAuditoriaAdmin registro = new RegistroAuditoriaAdmin();
+            registro.setTimestampEvento(timestamp);
+            registro.setIpOrigen(truncar(ipOrigen, 64));
+            registro.setUsuarioCorreo(truncar(usuario, 150));
+            registro.setAccion(truncar(accion, 100));
+            registro.setMetodo(truncar(metodo, 255));
+            registro.setParametros(parametros);
+            registro.setResultado(truncar(resultado, 255));
+            registro.setDuracionMs(duracionMs);
+            auditRepository.save(registro);
+        } catch (Exception ex) {
+            log.warn("No se pudo persistir el evento de auditoria [{}]: {}", accion, ex.getMessage());
+        }
+    }
+
+    private String truncar(String val, int max) {
+        if (val == null) return "";
+        return val.length() <= max ? val : val.substring(0, max);
     }
 
     private String resolverUsuarioAutenticado() {

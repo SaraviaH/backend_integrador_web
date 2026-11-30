@@ -6,11 +6,19 @@ import { ToastStateService } from '../../../core/state/toast-state.service';
 import { AdminKpiCardsComponent } from './components/admin-kpi-cards.component';
 import { AdminSalesChartComponent } from './components/admin-sales-chart.component';
 import { AdminCategoryChartComponent } from './components/admin-category-chart.component';
+import { AdminDashboardTabsComponent } from './components/admin-dashboard-tabs.component';
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, AdminKpiCardsComponent, AdminSalesChartComponent, AdminCategoryChartComponent],
+  imports: [
+    CommonModule,
+    RouterLink,
+    AdminKpiCardsComponent,
+    AdminSalesChartComponent,
+    AdminCategoryChartComponent,
+    AdminDashboardTabsComponent
+  ],
   template: `
     <section class="space-y-6">
       <!-- Breadcrumb -->
@@ -68,6 +76,9 @@ import { AdminCategoryChartComponent } from './components/admin-category-chart.c
         </div>
       </div>
 
+      <!-- Navegación entre los 3 Dashboards -->
+      <app-admin-dashboard-tabs />
+
       <!-- Loading Skeleton -->
       @if (loading() && !metrics()) {
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
@@ -100,6 +111,39 @@ import { AdminCategoryChartComponent } from './components/admin-category-chart.c
       <!-- Contenido Métricas + Gráficas -->
       @if (metrics(); as m) {
         <app-admin-kpi-cards [metrics]="m" />
+
+        <!-- Indicador KPI-5: Tasa de Recompra / Retención B2B -->
+        <div class="bg-white dark:bg-[#0F3043] rounded-2xl border border-[#CFE4EE] dark:border-[#1D4960] p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <span class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+            </span>
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-[#527588] dark:text-[#B8DFEF]">
+                KPI-5 · Tasa de Recompra / Retención B2B
+              </p>
+              <p class="text-xs text-[#527588] dark:text-[#B8DFEF] mt-0.5">
+                <strong class="font-mono text-[#04202E] dark:text-white">{{ m.compradoresRecurrentes }}</strong>
+                compradores recurrentes (≥ 2 órdenes válidas) de
+                <strong class="font-mono text-[#04202E] dark:text-white">{{ m.compradoresUnicos }}</strong>
+                empresas compradoras activas.
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="w-32 h-2.5 rounded-full bg-[#E1F2FA] dark:bg-[#0A2535] overflow-hidden hidden sm:block">
+              <div
+                class="h-full rounded-full bg-emerald-500 transition-all"
+                [style.width.%]="m.tasaRecompraPorcentaje"
+              ></div>
+            </div>
+            <span class="text-2xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+              {{ m.tasaRecompraPorcentaje | number:'1.1-1' }}%
+            </span>
+          </div>
+        </div>
 
         <!-- Gráficas Analíticas -->
         <div class="grid grid-cols-1 xl:grid-cols-5 gap-6">

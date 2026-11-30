@@ -1,15 +1,17 @@
 package com.compunex.b2b.modules.admin.controller;
 
-import com.compunex.b2b.modules.admin.dto.AdminDashboardDTO;
+import com.compunex.b2b.modules.admin.dto.*;
 import com.compunex.b2b.modules.admin.service.AdminPanelService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,15 +28,33 @@ public class AdminPanelController {
     private final AdminPanelService adminPanelService;
 
     @GetMapping("/dashboard")
-    @Operation(summary = "Indicadores globales de negocio, series mensuales, categorías, tiempos y MRR")
+    @Operation(summary = "Indicadores globales de negocio, series mensuales, categorías, tiempos, recompra y MRR (P-ADM-01A)")
     public ResponseEntity<AdminDashboardDTO> dashboard() {
         return ResponseEntity.ok(adminPanelService.obtenerDashboard());
+    }
+
+    @GetMapping("/dashboard/commercial")
+    @Operation(summary = "Dashboard Comercial, Split Order y Salud de Oferta (P-ADM-01B)")
+    public ResponseEntity<AdminCommercialDashboardDTO> commercialDashboard() {
+        return ResponseEntity.ok(adminPanelService.obtenerDashboardComercial());
+    }
+
+    @GetMapping("/dashboard/logistics")
+    @Operation(summary = "Dashboard Logístico, SLA <24h y Alertas de Retraso (P-ADM-01C)")
+    public ResponseEntity<AdminLogisticsDashboardDTO> logisticsDashboard() {
+        return ResponseEntity.ok(adminPanelService.obtenerDashboardLogistico());
     }
 
     @GetMapping("/providers")
     @Operation(summary = "Listar empresas proveedoras")
     public ResponseEntity<List<AdminDashboardDTO.AdminProveedorItemDTO>> providers() {
         return ResponseEntity.ok(adminPanelService.listarProveedores());
+    }
+
+    @GetMapping("/providers/{id}")
+    @Operation(summary = "Consultar ficha detallada de un proveedor (P-ADM-09)")
+    public ResponseEntity<AdminProviderDetailDTO> providerDetail(@PathVariable Long id) {
+        return ResponseEntity.ok(adminPanelService.obtenerDetalleProveedor(id));
     }
 
     @PatchMapping("/providers/{id}/verify")
@@ -69,6 +89,12 @@ public class AdminPanelController {
         return ResponseEntity.ok(adminPanelService.listarOrdenesGlobales());
     }
 
+    @GetMapping("/orders/{ordenId}")
+    @Operation(summary = "Consultar detalle completo Split Order de una orden (P-ADM-08)")
+    public ResponseEntity<AdminOrderDetailDTO> orderDetail(@PathVariable Long ordenId) {
+        return ResponseEntity.ok(adminPanelService.obtenerDetalleOrden(ordenId));
+    }
+
     @GetMapping("/subscriptions")
     @Operation(summary = "Listar suscripciones de facturación electrónica de proveedores")
     public ResponseEntity<List<AdminDashboardDTO.SuscripcionItemDTO>> subscriptions() {
@@ -101,6 +127,65 @@ public class AdminPanelController {
     @Operation(summary = "Descargar estado de suscripciones SaaS SUNAT en CSV")
     public ResponseEntity<byte[]> downloadSubscriptionsReport() {
         return csvResponse("compunex-suscripciones-saas.csv", adminPanelService.generarCsvSuscripciones());
+    }
+
+    @GetMapping(value = "/reports/audit.csv", produces = "text/csv; charset=UTF-8")
+    @Operation(summary = "Descargar bitácora de auditoría del sistema en CSV (P-ADM-11)")
+    public ResponseEntity<byte[]> downloadAuditReport() {
+        return csvResponse("compunex-auditoria-sistema.csv", adminPanelService.generarCsvAuditoria());
+    }
+
+    @GetMapping("/provider-applications")
+    @Operation(summary = "Listar solicitudes de nuevos proveedores (P-ADM-13)")
+    public ResponseEntity<List<AdminProviderApplicationDTO>> providerApplications(
+            @RequestParam(required = false) String estado,
+            @RequestParam(required = false) String search) {
+        return ResponseEntity.ok(adminPanelService.listarSolicitudesProveedor(estado, search));
+    }
+
+    @PatchMapping("/provider-applications/{id}/approve")
+    @Operation(summary = "Aprobar solicitud de nuevo proveedor y habilitar perfil comercial")
+    public ResponseEntity<AdminProviderApplicationDTO.ApproveResponseDTO> approveProviderApplication(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body,
+            Authentication authentication) {
+        String obs = body != null ? body.get("observacion") : null;
+        String adminCorreo = authentication != null ? authentication.getName() : "admin@compunex.com";
+        return ResponseEntity.ok(adminPanelService.aprobarSolicitudProveedor(id, adminCorreo, obs));
+    }
+
+    @PatchMapping("/provider-applications/{id}/reject")
+    @Operation(summary = "Rechazar solicitud de nuevo proveedor con motivo obligatorio")
+    public ResponseEntity<AdminProviderApplicationDTO.RejectResponseDTO> rejectProviderApplication(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body,
+            Authentication authentication) {
+        String motivo = body != null ? body.get("motivo") : null;
+        String adminCorreo = authentication != null ? authentication.getName() : "admin@compunex.com";
+        return ResponseEntity.ok(adminPanelService.rechazarSolicitudProveedor(id, adminCorreo, motivo));
+    }
+
+    @GetMapping("/audit-logs")
+    @Operation(summary = "Consultar bitácora paginada de auditoría administrativa (P-ADM-11)")
+    public ResponseEntity<AdminAuditLogPageDTO> auditLogs(
+            @RequestParam(required = false) String accion,
+            @RequestParam(required = false) String usuario,
+            @RequestParam(required = false) String resultado,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(adminPanelService.consultarAuditoria(accion, usuario, resultado, page, size));
+    }
+
+    @GetMapping("/settings")
+    @Operation(summary = "Obtener parámetros comerciales globales de la plataforma (P-ADM-12)")
+    public ResponseEntity<AdminSettingsDTO> getSettings() {
+        return ResponseEntity.ok(adminPanelService.obtenerConfiguracion());
+    }
+
+    @PutMapping("/settings")
+    @Operation(summary = "Actualizar parámetros comerciales globales de la plataforma (P-ADM-12)")
+    public ResponseEntity<AdminSettingsDTO> updateSettings(@Valid @RequestBody AdminSettingsDTO request) {
+        return ResponseEntity.ok(adminPanelService.actualizarConfiguracion(request));
     }
 
     private ResponseEntity<byte[]> csvResponse(String filename, byte[] bytes) {

@@ -682,6 +682,207 @@
           }
         }
       ]
+    },
+    {
+      "name": "12. Panel Administrativo",
+      "item": [
+        {
+          "name": "Dashboard Ejecutivo (P-ADM-01A)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/dashboard", "host": ["{{baseUrl}}"], "path": ["admin", "dashboard"] }
+          }
+        },
+        {
+          "name": "Dashboard Comercial y Split Order (P-ADM-01B)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/dashboard/commercial", "host": ["{{baseUrl}}"], "path": ["admin", "dashboard", "commercial"] }
+          }
+        },
+        {
+          "name": "Dashboard Logístico y SLA (P-ADM-01C)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/dashboard/logistics", "host": ["{{baseUrl}}"], "path": ["admin", "dashboard", "logistics"] }
+          }
+        },
+        {
+          "name": "Listar Proveedores (P-ADM-05)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/providers", "host": ["{{baseUrl}}"], "path": ["admin", "providers"] }
+          }
+        },
+        {
+          "name": "Ficha Detallada de Proveedor (P-ADM-09)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/providers/1", "host": ["{{baseUrl}}"], "path": ["admin", "providers", "1"] }
+          }
+        },
+        {
+          "name": "Verificar / Destacar Proveedor",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"verificado\": true,\n  \"destacado\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/providers/1/verify", "host": ["{{baseUrl}}"], "path": ["admin", "providers", "1", "verify"] }
+          }
+        },
+        {
+          "name": "Listar Usuarios (P-ADM-06)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/users", "host": ["{{baseUrl}}"], "path": ["admin", "users"] }
+          }
+        },
+        {
+          "name": "Cambiar Estado de Usuario (ACTIVO/INACTIVO/BLOQUEADO)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"estado\": \"BLOQUEADO\",\n  \"motivo\": \"RUC observado por administración\"\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/users/2/status", "host": ["{{baseUrl}}"], "path": ["admin", "users", "2", "status"] }
+          }
+        },
+        {
+          "name": "Listar Suscripciones SaaS Simuladas (P-ADM-03)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/subscriptions", "host": ["{{baseUrl}}"], "path": ["admin", "subscriptions"] }
+          }
+        },
+        {
+          "name": "Asignar Plan Suscripción Simulada",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"proveedorId\": 1,\n  \"plan\": \"PRO_FACTURACION\",\n  \"estado\": \"ACTIVA\"\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/subscriptions", "host": ["{{baseUrl}}"], "path": ["admin", "subscriptions"] }
+          }
+        },
+        {
+          "name": "Listar Productos para Moderación (P-ADM-04)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/products?page=0&size=12", "host": ["{{baseUrl}}"], "path": ["admin", "products"], "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "12" }] }
+          }
+        },
+        {
+          "name": "Moderar Estado de Producto con Motivo",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"estado\": \"OCULTO_POR_ADMIN\",\n  \"motivo\": \"Precio fuera de mercado\"\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/products/{{productId}}/status", "host": ["{{baseUrl}}"], "path": ["admin", "products", "{{productId}}", "status"] }
+          }
+        },
+        {
+          "name": "Listar Órdenes Globales (P-ADM-07)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/orders", "host": ["{{baseUrl}}"], "path": ["admin", "orders"] }
+          }
+        },
+        {
+          "name": "Detalle de Orden Split Order (P-ADM-08)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/orders/{{ordenId}}", "host": ["{{baseUrl}}"], "path": ["admin", "orders", "{{ordenId}}"] }
+          }
+        },
+        {
+          "name": "Crear Categoría Admin (P-ADM-10)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"id\": \"networking\",\n  \"nombre\": \"Redes y Switches\",\n  \"icono\": \"Wifi\",\n  \"descripcion\": \"Switches administrables y routers empresariales\",\n  \"subcategorias\": [\"Switches PoE\", \"Routers Corporativos\"]\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/categories", "host": ["{{baseUrl}}"], "path": ["admin", "categories"] }
+          }
+        },
+        {
+          "name": "Listar Solicitudes de Proveedores (P-ADM-13)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/provider-applications?estado=PENDIENTE", "host": ["{{baseUrl}}"], "path": ["admin", "provider-applications"], "query": [{ "key": "estado", "value": "PENDIENTE" }] }
+          }
+        },
+        {
+          "name": "Aprobar Solicitud de Proveedor",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"observacion\": \"RUC validado y documentación conforme\"\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/provider-applications/1/approve", "host": ["{{baseUrl}}"], "path": ["admin", "provider-applications", "1", "approve"] }
+          }
+        },
+        {
+          "name": "Bitácora de Auditoría (P-ADM-11)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/audit-logs?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["admin", "audit-logs"], "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "20" }] }
+          }
+        },
+        {
+          "name": "Exportar CSV de Auditoría",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/reports/audit.csv", "host": ["{{baseUrl}}"], "path": ["admin", "reports", "audit.csv"] }
+          }
+        },
+        {
+          "name": "Obtener Configuración Comercial (P-ADM-12)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/admin/settings", "host": ["{{baseUrl}}"], "path": ["admin", "settings"] }
+          }
+        },
+        {
+          "name": "Actualizar Configuración Comercial (P-ADM-12)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"igvPorcentaje\": 18.0,\n  \"comisionMarketplacePorcentaje\": 3.5,\n  \"tipoCambioUsdPen\": 3.75,\n  \"tarifaPlanBasico\": 0.00,\n  \"tarifaPlanPro\": 149.00,\n  \"tarifaPlanEnterprise\": 349.00,\n  \"bannerAvisoGlobal\": \"\",\n  \"modoMantenimientoInformativo\": false\n}" },
+            "url": { "raw": "{{baseUrl}}/admin/settings", "host": ["{{baseUrl}}"], "path": ["admin", "settings"] }
+          }
+        }
+      ]
     }
   ]
 }

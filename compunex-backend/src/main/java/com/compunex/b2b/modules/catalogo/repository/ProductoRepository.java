@@ -36,6 +36,28 @@ public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSp
             Pageable pageable
     );
 
+    @Query("""
+            SELECT p FROM Producto p
+            WHERE p.estado <> :eliminado
+              AND (:search IS NULL OR LOWER(p.titulo) LIKE LOWER(CONCAT('%', :search, '%')))
+              AND (:categoriaId IS NULL OR p.categoria.id = :categoriaId)
+              AND (:estadoFiltro IS NULL OR p.estado = :estadoFiltro)
+            """)
+    @EntityGraph(attributePaths = {"categoria", "proveedor"})
+    Page<Producto> buscarAdminConFiltros(
+            @Param("eliminado") EstadoProducto eliminado,
+            @Param("search") String search,
+            @Param("categoriaId") String categoriaId,
+            @Param("estadoFiltro") EstadoProducto estadoFiltro,
+            Pageable pageable
+    );
+
+    long countByProveedorIdAndFechaEliminacionIsNull(Long proveedorId);
+
+    long countByCategoriaIdAndEstadoAndFechaEliminacionIsNull(String categoriaId, EstadoProducto estado);
+
+    long countByCategoriaIdAndFechaEliminacionIsNull(String categoriaId);
+
     Optional<Producto> findByUuid(UUID uuid);
 
     Optional<Producto> findByIdAndProveedorId(Long id, Long proveedorId);

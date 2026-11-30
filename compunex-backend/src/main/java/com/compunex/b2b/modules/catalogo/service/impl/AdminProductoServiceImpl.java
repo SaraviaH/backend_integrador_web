@@ -41,6 +41,24 @@ public class AdminProductoServiceImpl implements AdminProductoService {
     }
 
     @Override
+    public ProductoPaginadoResponseDTO listarProductosAdmin(String search, String categoriaId, String estado, Pageable pageable) {
+        String searchClean = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
+        String catClean = (categoriaId != null && !categoriaId.trim().isEmpty()) ? categoriaId.trim() : null;
+        EstadoProducto estadoEnum = null;
+        if (estado != null && !estado.trim().isEmpty()) {
+            try {
+                estadoEnum = EstadoProducto.valueOf(estado.trim().toUpperCase());
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException("Estado de producto inválido: " + estado);
+            }
+        }
+        Page<Producto> pagina = productoRepository.buscarAdminConFiltros(
+                EstadoProducto.ELIMINADO_LOGICO, searchClean, catClean, estadoEnum, pageable
+        );
+        return ProductoPaginadoResponseDTO.from(pagina);
+    }
+
+    @Override
     @Transactional
     @Auditable(accion = "ADMIN_PRODUCT_MODERATION")
     public CambioEstadoResponseDTO cambiarEstadoPublicacionAdmin(Long productoId, CambiarEstadoProductoDTO request) {
@@ -52,6 +70,12 @@ public class AdminProductoServiceImpl implements AdminProductoService {
         Instant ahora = Instant.now();
 
         producto.setEstado(nuevoEstado);
+        if (nuevoEstado == EstadoProducto.OCULTO_POR_ADMIN) {
+            String motivo = request.motivo() != null && !request.motivo().isBlank() ? request.motivo().trim() : null;
+            producto.setMotivoModeracion(motivo);
+        } else if (nuevoEstado == EstadoProducto.ACTIVO) {
+            producto.setMotivoModeracion(null);
+        }
         producto.setFechaActualizacion(ahora);
         registrarTrazabilidadModeracion(producto, nuevoEstado, ahora);
         productoRepository.save(producto);
