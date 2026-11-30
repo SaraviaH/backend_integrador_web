@@ -10,6 +10,7 @@ export function normalizeUserRole(rol?: string | null): UserRole {
 export interface UserProfile {
   id?: number;
   usuarioId?: number;
+  proveedorId?: number;
   nombre: string;
   nombreCompleto?: string;
   correo: string;

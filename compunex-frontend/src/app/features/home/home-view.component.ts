@@ -327,7 +327,9 @@ export class HomeViewComponent implements OnInit {
 
   public readonly filteredProducts = computed<ProductCard[]>(() => {
     const query = this.search.query().trim().toLocaleLowerCase();
-    const list = this.featuredProducts();
+    const list = this.featuredProducts().filter(
+      product => !this.authState.isOwnProduct(product.proveedorId)
+    );
     if (!query) return list;
     return list.filter(product =>
       `${product.nombre} ${product.proveedorRazonSocial} ${product.categoriaNombre} ${product.sku}`
@@ -416,6 +418,14 @@ export class HomeViewComponent implements OnInit {
   public onAddToCart(product: ProductCard): void {
     const result = this.cartState.addItem(product, 1);
     if (!result.added) {
+      if (result.reason === 'OWN_PRODUCT') {
+        this.toastState.warning(
+          'Producto propio',
+          'No puedes agregar tus propios productos al carrito. Adminístralos desde tu Panel de Proveedor.',
+          `own-product-${product.id}`
+        );
+        return;
+      }
       this.toastState.warning(
         'Stock máximo alcanzado',
         result.reason === 'OUT_OF_STOCK'
