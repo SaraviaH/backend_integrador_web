@@ -3,6 +3,7 @@ compunex-backend/package-lock.json
 **/node_modules/
 **/dist/
 **/.angular/
+**/.netlify/
 compunex-backend/target/
 compunex-backend/uploads/
 compunex-backend/.github/
