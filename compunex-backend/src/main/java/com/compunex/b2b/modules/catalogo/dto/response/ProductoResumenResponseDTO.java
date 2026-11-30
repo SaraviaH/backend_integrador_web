@@ -33,7 +33,9 @@ public record ProductoResumenResponseDTO(
         List<ImagenDTO> imagenes,
         List<EspecificacionDTO> especificaciones,
         Instant fechaPublicacion,
-        Instant fechaActualizacion
+        Instant fechaActualizacion,
+        String proveedorRazonSocial,
+        String motivoModeracion
 ) {
     public record EspecificacionDTO(String clave, String valor) {
         public static EspecificacionDTO from(ProductoEspecificacion e) {
@@ -81,6 +83,10 @@ public record ProductoResumenResponseDTO(
             specsDto = Collections.emptyList();
         }
 
+        String proveedorRazonSocial = producto.getProveedor() != null
+                ? producto.getProveedor().getRazonSocial()
+                : null;
+
         return new ProductoResumenResponseDTO(
                 producto.getId(),
                 producto.getUuid(),
@@ -104,7 +110,9 @@ public record ProductoResumenResponseDTO(
                 imagenesDto,
                 specsDto,
                 producto.getFechaPublicacion(),
-                producto.getFechaActualizacion()
+                producto.getFechaActualizacion(),
+                proveedorRazonSocial,
+                producto.getMotivoModeracion()
         );
     }
 }

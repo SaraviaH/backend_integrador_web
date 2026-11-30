@@ -1,9 +1,20 @@
 package com.compunex.b2b.modules.admin.service;
 
+import com.compunex.b2b.config.audit.Auditable;
+import com.compunex.b2b.exception.BusinessException;
 import com.compunex.b2b.exception.ResourceNotFoundException;
-import com.compunex.b2b.modules.admin.dto.AdminDashboardDTO;
+import com.compunex.b2b.modules.admin.dto.*;
+import com.compunex.b2b.modules.admin.entity.ConfiguracionPlataforma;
+import com.compunex.b2b.modules.admin.entity.RegistroAuditoriaAdmin;
+import com.compunex.b2b.modules.admin.entity.SolicitudProveedor;
 import com.compunex.b2b.modules.admin.entity.SuscripcionProveedor;
+import com.compunex.b2b.modules.admin.repository.ConfiguracionPlataformaRepository;
+import com.compunex.b2b.modules.admin.repository.RegistroAuditoriaAdminRepository;
+import com.compunex.b2b.modules.admin.repository.SolicitudProveedorRepository;
 import com.compunex.b2b.modules.admin.repository.SuscripcionProveedorRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import com.compunex.b2b.modules.auth.entity.EstadoUsuario;
 import com.compunex.b2b.modules.auth.entity.RolUsuario;
 import com.compunex.b2b.modules.auth.entity.Usuario;
@@ -53,6 +64,9 @@ public class AdminPanelService {
     private final PerfilProveedorRepository proveedorRepository;
     private final ProductoRepository productoRepository;
     private final SuscripcionProveedorRepository suscripcionRepository;
+    private final SolicitudProveedorRepository solicitudProveedorRepository;
+    private final RegistroAuditoriaAdminRepository auditRepository;
+    private final ConfiguracionPlataformaRepository configuracionRepository;
 
     @Transactional
     public AdminDashboardDTO obtenerDashboard() {
@@ -159,8 +173,25 @@ public class AdminPanelService {
         long susActivas = suscripciones.stream().filter(s -> "ACTIVA".equalsIgnoreCase(s.getEstado())).count();
         long conFact = suscripciones.stream().filter(s -> "ACTIVA".equalsIgnoreCase(s.getEstado()) && s.isIncluyeFacturacionSunat()).count();
 
-        BigDecimal comisionPlataforma = gmvTotal.multiply(new BigDecimal("0.035")).setScale(2, RoundingMode.HALF_UP);
+        ConfiguracionPlataforma cfg = obtenerOCrearConfiguracion();
+        BigDecimal tasaComision = cfg.getComisionMarketplacePorcentaje()
+                .divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
+        BigDecimal comisionPlataforma = gmvTotal.multiply(tasaComision).setScale(2, RoundingMode.HALF_UP);
         BigDecimal ingresosTotales = comisionPlataforma.add(mrr);
+
+        Map<Long, Long> ordenesValidasPorComprador = new HashMap<>();
+        for (Orden o : ordenes) {
+            if (o.getEstado() != EstadoOrden.CANCELADO && o.getComprador() != null) {
+                ordenesValidasPorComprador.merge(o.getComprador().getId(), 1L, Long::sum);
+            }
+        }
+        long compradoresUnicos = ordenesValidasPorComprador.size();
+        long compradoresRecurrentes = ordenesValidasPorComprador.values().stream()
+                .filter(c -> c >= 2L)
+                .count();
+        double tasaRecompra = compradoresUnicos > 0
+                ? redondear1((compradoresRecurrentes * 100.0) / compradoresUnicos)
+                : 0.0;
 
         return AdminDashboardDTO.builder()
                 .gmvTotal(gmvTotal)
@@ -192,6 +223,9 @@ public class AdminPanelService {
                 .mrrSuscripciones(mrr)
                 .suscripcionesActivas(susActivas)
                 .proveedoresConFacturacion(conFact)
+                .compradoresUnicos(compradoresUnicos)
+                .compradoresRecurrentes(compradoresRecurrentes)
+                .tasaRecompraPorcentaje(tasaRecompra)
                 .build();
     }
 
@@ -445,6 +479,7 @@ public class AdminPanelService {
     }
 
     @Transactional
+    @Auditable(accion = "ADMIN_PROVIDER_VERIFY")
     public AdminDashboardDTO.AdminProveedorItemDTO toggleVerificarProveedor(Long proveedorId, boolean verificado, boolean destacado) {
         PerfilProveedor p = proveedorRepository.findById(proveedorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Proveedor no encontrado: " + proveedorId));
@@ -452,6 +487,7 @@ public class AdminPanelService {
         p.setDestacado(destacado);
         p.setFechaActualizacion(Instant.now());
         proveedorRepository.save(p);
+        long totalProductosReales = productoRepository.countByProveedorIdAndFechaEliminacionIsNull(p.getId());
         return AdminDashboardDTO.AdminProveedorItemDTO.builder()
                 .proveedorId(p.getId())
                 .razonSocial(p.getRazonSocial())
@@ -460,8 +496,104 @@ public class AdminPanelService {
                 .ciudad(p.getCiudad())
                 .verificado(Boolean.TRUE.equals(p.getVerificado()))
                 .destacado(Boolean.TRUE.equals(p.getDestacado()))
-                .totalProductos(0)
+                .totalProductos(totalProductosReales)
                 .fechaCreacion(p.getFechaCreacion())
+                .build();
+    }
+
+    @Transactional
+    public AdminProviderDetailDTO obtenerDetalleProveedor(Long proveedorId) {
+        asegurarSuscripcionesIniciales();
+        PerfilProveedor p = proveedorRepository.findById(proveedorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Proveedor no encontrado: " + proveedorId));
+
+        SuscripcionProveedor sus = suscripcionRepository.findFirstByProveedorIdOrderByIdAsc(proveedorId).orElse(null);
+        AdminProviderDetailDTO.SuscripcionActualDTO susDto = sus != null
+                ? AdminProviderDetailDTO.SuscripcionActualDTO.builder()
+                        .plan(sus.getPlan())
+                        .estado(sus.getEstado())
+                        .precioMensual(sus.getPrecioMensual())
+                        .incluyeFacturacionSunat(sus.isIncluyeFacturacionSunat())
+                        .incluyeGuiaRemision(sus.isIncluyeGuiaRemision())
+                        .build()
+                : AdminProviderDetailDTO.SuscripcionActualDTO.builder()
+                        .plan("BASICO_CATALOGO")
+                        .estado("INACTIVA")
+                        .precioMensual(BigDecimal.ZERO)
+                        .incluyeFacturacionSunat(false)
+                        .incluyeGuiaRemision(false)
+                        .build();
+
+        Long usuarioId = p.getUsuario() != null ? p.getUsuario().getId() : null;
+        List<SubordenFactura> subsProv = subordenRepository.findAll().stream()
+                .filter(s -> s.getProveedor() != null && Objects.equals(s.getProveedor().getId(), usuarioId))
+                .toList();
+
+        BigDecimal gmvAcumulado = BigDecimal.ZERO;
+        long subEntregadas = 0;
+        double sumaHoras = 0.0;
+        long countDespachadas = 0;
+        for (SubordenFactura s : subsProv) {
+            if (s.getEstado() != EstadoSuborden.CANCELADO && s.getTotal() != null) {
+                gmvAcumulado = gmvAcumulado.add(s.getTotal());
+            }
+            if (s.getEstado() == EstadoSuborden.ENTREGADO) {
+                subEntregadas++;
+            }
+            if ((s.getEstado() == EstadoSuborden.DESPACHADO || s.getEstado() == EstadoSuborden.ENTREGADO)
+                    && s.getFechaCreacion() != null && s.getFechaActualizacion() != null) {
+                long mins = Math.max(15L, Duration.between(s.getFechaCreacion(), s.getFechaActualizacion()).toMinutes());
+                sumaHoras += mins / 60.0;
+                countDespachadas++;
+            }
+        }
+        double slaHoras = countDespachadas > 0
+                ? Math.round((sumaHoras / countDespachadas) * 10.0) / 10.0
+                : 0.0;
+
+        List<Producto> productosProv = productoRepository.findAll().stream()
+                .filter(pr -> pr.getFechaEliminacion() == null
+                        && pr.getProveedor() != null
+                        && Objects.equals(pr.getProveedor().getId(), proveedorId))
+                .sorted(Comparator.comparing(Producto::getFechaPublicacion, Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+
+        long activos = productosProv.stream()
+                .filter(pr -> pr.getEstado() == EstadoProducto.ACTIVO)
+                .count();
+
+        List<AdminProviderDetailDTO.ProductoRecienteDTO> recientes = productosProv.stream()
+                .limit(20)
+                .map(pr -> AdminProviderDetailDTO.ProductoRecienteDTO.builder()
+                        .id(pr.getId())
+                        .titulo(pr.getTitulo())
+                        .categoriaNombre(pr.getCategoria() != null ? pr.getCategoria().getNombre() : "Sin categoría")
+                        .precioUnitarioRef(pr.getPrecioUnitarioRef())
+                        .moneda(pr.getMoneda())
+                        .estado(pr.getEstado() != null ? pr.getEstado().name() : "ACTIVO")
+                        .build())
+                .toList();
+
+        return AdminProviderDetailDTO.builder()
+                .proveedorId(p.getId())
+                .razonSocial(p.getRazonSocial())
+                .nombreComercial(p.getNombreComercial())
+                .ruc(p.getIdentificacionFiscal())
+                .ciudad(p.getCiudad())
+                .direccion(p.getDireccion())
+                .telefonoContacto(p.getTelefonoContacto())
+                .calificacion(p.getCalificacion())
+                .verificado(Boolean.TRUE.equals(p.getVerificado()))
+                .destacado(Boolean.TRUE.equals(p.getDestacado()))
+                .suscripcionActual(susDto)
+                .metricas(AdminProviderDetailDTO.MetricasProveedorDTO.builder()
+                        .gmvAcumulado(gmvAcumulado)
+                        .subordenesTotales(subsProv.size())
+                        .subordenesEntregadas(subEntregadas)
+                        .tiempoPromedioDespachoHoras(slaHoras)
+                        .totalProductosActivos(activos)
+                        .build())
+                .productosRecientes(recientes)
                 .build();
     }
 
@@ -482,13 +614,23 @@ public class AdminPanelService {
     }
 
     @Transactional
+    @Auditable(accion = "ADMIN_USER_STATUS_CHANGE")
     public AdminDashboardDTO.AdminUsuarioItemDTO cambiarEstadoUsuario(Long usuarioId, String estadoStr, String motivo) {
         Usuario u = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado: " + usuarioId));
         if (u.getRol() == RolUsuario.ADMIN) {
             throw new IllegalArgumentException("No se puede bloquear una cuenta de administrador.");
         }
-        u.setEstado(EstadoUsuario.valueOf(estadoStr.toUpperCase()));
+        if (estadoStr == null || estadoStr.isBlank()) {
+            throw new IllegalArgumentException("El estado del usuario es obligatorio. Valores permitidos: ACTIVO, INACTIVO, BLOQUEADO");
+        }
+        EstadoUsuario nuevoEstado;
+        try {
+            nuevoEstado = EstadoUsuario.valueOf(estadoStr.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Estado de usuario inválido: '" + estadoStr + "'. Valores permitidos: ACTIVO, INACTIVO, BLOQUEADO");
+        }
+        u.setEstado(nuevoEstado);
         u.setMotivoEstado(motivo);
         u.setFechaActualizacion(Instant.now());
         usuarioRepository.save(u);
@@ -500,6 +642,64 @@ public class AdminPanelService {
                 .estado(u.getEstado().name())
                 .fechaRegistro(u.getFechaRegistro())
                 .ultimoAcceso(u.getUltimoAcceso())
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public AdminOrderDetailDTO obtenerDetalleOrden(Long ordenId) {
+        Orden o = ordenRepository.findById(ordenId)
+                .orElseThrow(() -> new ResourceNotFoundException("Orden no encontrada: " + ordenId));
+
+        Map<Long, String> razonSocialPorUsuario = new HashMap<>();
+        for (PerfilProveedor prov : proveedorRepository.findAll()) {
+            if (prov.getUsuario() != null) {
+                razonSocialPorUsuario.put(prov.getUsuario().getId(), prov.getRazonSocial());
+            }
+        }
+
+        List<AdminOrderDetailDTO.SubordenDetalleDTO> subordenesDto = o.getSubordenes().stream()
+                .map(s -> {
+                    String provNombre = s.getProveedor() != null
+                            ? razonSocialPorUsuario.getOrDefault(s.getProveedor().getId(), s.getProveedor().getNombre())
+                            : "Proveedor";
+                    List<AdminOrderDetailDTO.ItemDetalleDTO> itemsDto = s.getItems().stream()
+                            .map(it -> AdminOrderDetailDTO.ItemDetalleDTO.builder()
+                                    .productoId(it.getProducto() != null ? it.getProducto().getId() : null)
+                                    .productoTitulo(it.getProducto() != null ? it.getProducto().getTitulo() : "Producto")
+                                    .cantidad(it.getCantidad())
+                                    .precioUnitario(it.getPrecioUnitario())
+                                    .subtotal(it.getSubtotal())
+                                    .build())
+                            .toList();
+
+                    return AdminOrderDetailDTO.SubordenDetalleDTO.builder()
+                            .subordenId(s.getId())
+                            .numeroComprobante(s.getNumeroComprobante())
+                            .tipoComprobante(s.getTipoComprobante())
+                            .proveedorNombre(provNombre)
+                            .estado(s.getEstado() != null ? s.getEstado().name() : "PENDIENTE_DESPACHO")
+                            .subtotal(s.getSubtotal())
+                            .igv(s.getIgv())
+                            .total(s.getTotal())
+                            .items(itemsDto)
+                            .build();
+                })
+                .toList();
+
+        return AdminOrderDetailDTO.builder()
+                .ordenId(o.getId())
+                .codigoOrden(o.getCodigoOrden())
+                .compradorNombre(o.getRazonSocialReceptor())
+                .compradorRuc(o.getRucReceptor())
+                .direccionFiscal(o.getDireccionFiscal())
+                .metodoPago(o.getMetodoPagoSimulado())
+                .codigoAutorizacionPago(o.getCodigoAutorizacionPago())
+                .estado(o.getEstado() != null ? o.getEstado().name() : "PENDIENTE")
+                .montoSubtotal(o.getMontoSubtotal())
+                .montoIgv(o.getMontoIgv())
+                .montoTotal(o.getMontoTotal())
+                .fechaCreacion(o.getFechaCreacion())
+                .subordenes(subordenesDto)
                 .build();
     }
 
@@ -553,7 +753,7 @@ public class AdminPanelService {
         } else if ("PRO_FACTURACION".equals(planNorm)) {
             sus.setPrecioMensual(new BigDecimal("149.00"));
             sus.setIncluyeFacturacionSunat(true);
-            sus.setIncluyeGuiaRemision(true);
+            sus.setIncluyeGuiaRemision(false);
         } else {
             sus.setPrecioMensual(BigDecimal.ZERO);
             sus.setIncluyeFacturacionSunat(false);
@@ -588,13 +788,15 @@ public class AdminPanelService {
                 if (i == 0) {
                     s.setPlan("PRO_FACTURACION");
                     s.setPrecioMensual(new BigDecimal("149.00"));
+                    s.setIncluyeFacturacionSunat(true);
+                    s.setIncluyeGuiaRemision(false);
                 } else {
                     s.setPlan("ENTERPRISE_SUNAT");
                     s.setPrecioMensual(new BigDecimal("349.00"));
+                    s.setIncluyeFacturacionSunat(true);
+                    s.setIncluyeGuiaRemision(true);
                 }
                 s.setEstado("ACTIVA");
-                s.setIncluyeFacturacionSunat(true);
-                s.setIncluyeGuiaRemision(true);
                 suscripcionRepository.save(s);
             }
         }
@@ -615,5 +817,562 @@ public class AdminPanelService {
                 .fechaInicio(s.getFechaInicio())
                 .fechaVencimiento(s.getFechaVencimiento())
                 .build();
+    }
+
+    // =========================================================================
+    // Sprint-B06: Dashboards Comercial (P-ADM-01B) y Logístico SLA (P-ADM-01C)
+    // =========================================================================
+
+    @Transactional(readOnly = true)
+    public AdminCommercialDashboardDTO obtenerDashboardComercial() {
+        List<Orden> ordenes = ordenRepository.findAll();
+        List<SubordenFactura> subordenes = subordenRepository.findAll();
+        List<OrdenItem> ordenItems = ordenItemRepository.findAll();
+        List<PerfilProveedor> proveedores = proveedorRepository.findAll();
+        List<Producto> productos = productoRepository.findAll();
+        List<SolicitudProveedor> solicitudes = solicitudProveedorRepository.findAll();
+
+        long totalOrdenes = ordenes.size();
+        long pagadas = 0;
+        long canceladas = 0;
+        long multiProveedorCount = 0;
+        BigDecimal igvTotal = BigDecimal.ZERO;
+
+        Map<Long, Long> subordenesPorOrdenId = new HashMap<>();
+        for (SubordenFactura s : subordenes) {
+            if (s.getOrden() != null) {
+                subordenesPorOrdenId.merge(s.getOrden().getId(), 1L, Long::sum);
+            }
+        }
+
+        Map<String, Long> countMetodo = new LinkedHashMap<>();
+        Map<String, BigDecimal> montoMetodo = new LinkedHashMap<>();
+
+        for (Orden o : ordenes) {
+            if (o.getEstado() == EstadoOrden.PAGADO) pagadas++;
+            if (o.getEstado() == EstadoOrden.CANCELADO) {
+                canceladas++;
+            } else {
+                igvTotal = igvTotal.add(o.getMontoIgv() != null ? o.getMontoIgv() : BigDecimal.ZERO);
+            }
+            long subCount = subordenesPorOrdenId.getOrDefault(o.getId(), 0L);
+            if (subCount >= 2L) {
+                multiProveedorCount++;
+            }
+            String metodo = (o.getMetodoPagoSimulado() != null && !o.getMetodoPagoSimulado().isBlank())
+                    ? o.getMetodoPagoSimulado()
+                    : "TRANSFERENCIA_B2B";
+            countMetodo.merge(metodo, 1L, Long::sum);
+            BigDecimal montoOrden = o.getEstado() != EstadoOrden.CANCELADO && o.getMontoTotal() != null
+                    ? o.getMontoTotal()
+                    : BigDecimal.ZERO;
+            montoMetodo.merge(metodo, montoOrden, BigDecimal::add);
+        }
+
+        double indiceSubordenes = totalOrdenes > 0
+                ? redondear2((double) subordenes.size() / totalOrdenes)
+                : 0.0;
+        double multiProveedorPct = totalOrdenes > 0
+                ? redondear1((multiProveedorCount * 100.0) / totalOrdenes)
+                : 0.0;
+        double tasaExitoPago = totalOrdenes > 0
+                ? redondear1((pagadas * 100.0) / totalOrdenes)
+                : 0.0;
+        double tasaCancelacion = totalOrdenes > 0
+                ? redondear1((canceladas * 100.0) / totalOrdenes)
+                : 0.0;
+
+        long comprobantesEmitidos = subordenes.stream()
+                .filter(s -> s.getEstado() != EstadoSuborden.CANCELADO)
+                .count();
+
+        Map<Long, BigDecimal> gmvPorProveedorUsuario = new HashMap<>();
+        BigDecimal gmvSubordenesTotal = BigDecimal.ZERO;
+        for (SubordenFactura s : subordenes) {
+            if (s.getEstado() != EstadoSuborden.CANCELADO && s.getProveedor() != null) {
+                BigDecimal val = s.getTotal() != null ? s.getTotal() : BigDecimal.ZERO;
+                gmvPorProveedorUsuario.merge(s.getProveedor().getId(), val, BigDecimal::add);
+                gmvSubordenesTotal = gmvSubordenesTotal.add(val);
+            }
+        }
+
+        List<BigDecimal> montosOrdenados = gmvPorProveedorUsuario.values().stream()
+                .sorted(Comparator.reverseOrder())
+                .toList();
+        BigDecimal top1 = montosOrdenados.isEmpty() ? BigDecimal.ZERO : montosOrdenados.get(0);
+        BigDecimal top3 = montosOrdenados.stream().limit(3).reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        double concTop1 = gmvSubordenesTotal.compareTo(BigDecimal.ZERO) > 0
+                ? top1.multiply(BigDecimal.valueOf(100)).divide(gmvSubordenesTotal, 1, RoundingMode.HALF_UP).doubleValue()
+                : 0.0;
+        double concTop3 = gmvSubordenesTotal.compareTo(BigDecimal.ZERO) > 0
+                ? top3.multiply(BigDecimal.valueOf(100)).divide(gmvSubordenesTotal, 1, RoundingMode.HALF_UP).doubleValue()
+                : 0.0;
+        boolean alertaConcentracion = concTop1 >= 60.0 || concTop3 >= 85.0;
+
+        long provVerificados = proveedores.stream().filter(p -> Boolean.TRUE.equals(p.getVerificado())).count();
+        long provConVentas = proveedores.stream()
+                .filter(p -> Boolean.TRUE.equals(p.getVerificado())
+                        && p.getUsuario() != null
+                        && gmvPorProveedorUsuario.getOrDefault(p.getUsuario().getId(), BigDecimal.ZERO).compareTo(BigDecimal.ZERO) > 0)
+                .count();
+        double tasaActivacionProv = provVerificados > 0
+                ? redondear1((provConVentas * 100.0) / provVerificados)
+                : 0.0;
+
+        List<Producto> noEliminados = productos.stream().filter(p -> p.getFechaEliminacion() == null).toList();
+        long prodActivos = noEliminados.stream().filter(p -> p.getEstado() == EstadoProducto.ACTIVO).count();
+        long prodOcultos = noEliminados.stream().filter(p -> p.getEstado() == EstadoProducto.OCULTO_POR_ADMIN).count();
+
+        Set<Long> productosVendidos = new HashSet<>();
+        for (OrdenItem it : ordenItems) {
+            if (it.getSuborden() != null && it.getSuborden().getEstado() != EstadoSuborden.CANCELADO && it.getProducto() != null) {
+                productosVendidos.add(it.getProducto().getId());
+            }
+        }
+        double rotacionCatalogo = prodActivos > 0
+                ? redondear1((productosVendidos.size() * 100.0) / prodActivos)
+                : 0.0;
+        double tasaModeracion = !noEliminados.isEmpty()
+                ? redondear1((prodOcultos * 100.0) / noEliminados.size())
+                : 0.0;
+
+        long solAprobadas = solicitudes.stream().filter(s -> "APROBADA".equalsIgnoreCase(s.getEstado())).count();
+        long solRechazadas = solicitudes.stream().filter(s -> "RECHAZADA".equalsIgnoreCase(s.getEstado())).count();
+        long solResueltas = solAprobadas + solRechazadas;
+        double tasaAprobacion = solResueltas > 0
+                ? redondear1((solAprobadas * 100.0) / solResueltas)
+                : 0.0;
+
+        double sumaHorasRevision = 0.0;
+        long countRevision = 0;
+        for (SolicitudProveedor sol : solicitudes) {
+            if (sol.getFechaSolicitud() != null && sol.getFechaRevision() != null) {
+                long mins = Math.max(5L, Duration.between(sol.getFechaSolicitud(), sol.getFechaRevision()).toMinutes());
+                sumaHorasRevision += mins / 60.0;
+                countRevision++;
+            }
+        }
+        double tiempoPromedioAprobacion = countRevision > 0
+                ? redondear1(sumaHorasRevision / countRevision)
+                : 0.0;
+
+        List<AdminCommercialDashboardDTO.MetodoPagoMetricDTO> metodosDto = countMetodo.entrySet().stream()
+                .map(e -> AdminCommercialDashboardDTO.MetodoPagoMetricDTO.builder()
+                        .metodo(e.getKey())
+                        .ordenes(e.getValue())
+                        .porcentaje(totalOrdenes > 0 ? redondear1((e.getValue() * 100.0) / totalOrdenes) : 0.0)
+                        .montoTotal(montoMetodo.getOrDefault(e.getKey(), BigDecimal.ZERO))
+                        .build())
+                .sorted(Comparator.comparing(AdminCommercialDashboardDTO.MetodoPagoMetricDTO::getMontoTotal).reversed())
+                .toList();
+
+        return AdminCommercialDashboardDTO.builder()
+                .indiceSubordenesPorOrden(indiceSubordenes)
+                .ordenesMultiProveedorCount(multiProveedorCount)
+                .ordenesMultiProveedorPorcentaje(multiProveedorPct)
+                .tasaExitoPagoPorcentaje(tasaExitoPago)
+                .tasaCancelacionPorcentaje(tasaCancelacion)
+                .comprobantesEmitidosTotal(comprobantesEmitidos)
+                .igvTotalRecaudado(igvTotal)
+                .concentracionTop1Porcentaje(concTop1)
+                .concentracionTop3Porcentaje(concTop3)
+                .alertaConcentracionAlta(alertaConcentracion)
+                .tasaActivacionProveedoresPorcentaje(tasaActivacionProv)
+                .rotacionCatalogoPorcentaje(rotacionCatalogo)
+                .tasaModeracionOcultosPorcentaje(tasaModeracion)
+                .tasaAprobacionProveedoresPorcentaje(tasaAprobacion)
+                .tiempoPromedioAprobacionHoras(tiempoPromedioAprobacion)
+                .distribucionMetodosPago(metodosDto)
+                .ventasPorCategoria(calcularMetricasPorCategoria(ordenItems))
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public AdminLogisticsDashboardDTO obtenerDashboardLogistico() {
+        List<SubordenFactura> subordenes = subordenRepository.findAll();
+        List<PerfilProveedor> proveedores = proveedorRepository.findAll();
+        Instant ahora = Instant.now();
+
+        Map<Long, PerfilProveedor> perfilPorUsuarioId = new HashMap<>();
+        for (PerfilProveedor p : proveedores) {
+            if (p.getUsuario() != null) {
+                perfilPorUsuarioId.put(p.getUsuario().getId(), p);
+            }
+        }
+
+        Map<String, Long> embudo = new LinkedHashMap<>();
+        for (EstadoSuborden es : EstadoSuborden.values()) {
+            embudo.put(es.name(), 0L);
+        }
+
+        long entregadas = 0;
+        long validasNoCanceladas = 0;
+        double sumaHorasDespacho = 0.0;
+        long countDespachadas = 0;
+        long sla24hCumplidas = 0;
+        long retrasadas24h = 0;
+        long retrasadas48h = 0;
+
+        List<AdminLogisticsDashboardDTO.AlertaCuelloBotellaDTO> alertas = new ArrayList<>();
+
+        YearMonth ultimoMes = YearMonth.now(LIMA_ZONE);
+        for (SubordenFactura s : subordenes) {
+            if (s.getFechaCreacion() != null) {
+                YearMonth ym = YearMonth.from(s.getFechaCreacion().atZone(LIMA_ZONE));
+                if (ym.isAfter(ultimoMes)) ultimoMes = ym;
+            }
+        }
+        Map<YearMonth, Double> horasMesSum = new HashMap<>();
+        Map<YearMonth, Long> horasMesCount = new HashMap<>();
+        Map<YearMonth, Long> slaMesCumplidas = new HashMap<>();
+
+        Map<Long, List<SubordenFactura>> subsPorUsuarioProv = new HashMap<>();
+
+        for (SubordenFactura s : subordenes) {
+            if (s.getEstado() != null) {
+                embudo.merge(s.getEstado().name(), 1L, Long::sum);
+            }
+            if (s.getEstado() != EstadoSuborden.CANCELADO) {
+                validasNoCanceladas++;
+            }
+            if (s.getEstado() == EstadoSuborden.ENTREGADO) {
+                entregadas++;
+            }
+            if (s.getProveedor() != null) {
+                subsPorUsuarioProv.computeIfAbsent(s.getProveedor().getId(), k -> new ArrayList<>()).add(s);
+            }
+
+            if ((s.getEstado() == EstadoSuborden.DESPACHADO || s.getEstado() == EstadoSuborden.ENTREGADO)
+                    && s.getFechaCreacion() != null && s.getFechaActualizacion() != null) {
+                long mins = Math.max(15L, Duration.between(s.getFechaCreacion(), s.getFechaActualizacion()).toMinutes());
+                double horas = mins / 60.0;
+                sumaHorasDespacho += horas;
+                countDespachadas++;
+                boolean okSla = horas <= 24.0;
+                if (okSla) sla24hCumplidas++;
+
+                YearMonth ym = YearMonth.from(s.getFechaCreacion().atZone(LIMA_ZONE));
+                horasMesSum.merge(ym, horas, Double::sum);
+                horasMesCount.merge(ym, 1L, Long::sum);
+                if (okSla) slaMesCumplidas.merge(ym, 1L, Long::sum);
+            }
+
+            if ((s.getEstado() == EstadoSuborden.PENDIENTE_DESPACHO || s.getEstado() == EstadoSuborden.EN_PREPARACION)
+                    && s.getFechaCreacion() != null) {
+                double horasTranscurridas = Math.max(0.0, Duration.between(s.getFechaCreacion(), ahora).toMinutes() / 60.0);
+                if (horasTranscurridas > 24.0) {
+                    retrasadas24h++;
+                    if (horasTranscurridas > 48.0) {
+                        retrasadas48h++;
+                    }
+                    PerfilProveedor prov = s.getProveedor() != null ? perfilPorUsuarioId.get(s.getProveedor().getId()) : null;
+                    String provNombre = prov != null ? prov.getRazonSocial()
+                            : (s.getProveedor() != null ? s.getProveedor().getNombre() : "Proveedor");
+                    alertas.add(AdminLogisticsDashboardDTO.AlertaCuelloBotellaDTO.builder()
+                            .subordenId(s.getId())
+                            .ordenId(s.getOrden() != null ? s.getOrden().getId() : null)
+                            .codigoOrden(s.getOrden() != null ? s.getOrden().getCodigoOrden() : "—")
+                            .proveedorNombre(provNombre)
+                            .estado(s.getEstado().name())
+                            .horasTranscurridas(redondear1(horasTranscurridas))
+                            .build());
+                }
+            }
+        }
+
+        alertas.sort(Comparator.comparingDouble(AdminLogisticsDashboardDTO.AlertaCuelloBotellaDTO::getHorasTranscurridas).reversed());
+
+        List<AdminLogisticsDashboardDTO.EvolucionDespachoDTO> evolucion = new ArrayList<>(6);
+        for (int i = 5; i >= 0; i--) {
+            YearMonth ym = ultimoMes.minusMonths(i);
+            long cnt = horasMesCount.getOrDefault(ym, 0L);
+            double promH = cnt > 0 ? redondear1(horasMesSum.getOrDefault(ym, 0.0) / cnt) : 0.0;
+            double slaPct = cnt > 0 ? redondear1((slaMesCumplidas.getOrDefault(ym, 0L) * 100.0) / cnt) : 0.0;
+            String etiqueta = MESES_ES[ym.getMonthValue() - 1] + " " + String.valueOf(ym.getYear()).substring(2);
+            evolucion.add(AdminLogisticsDashboardDTO.EvolucionDespachoDTO.builder()
+                    .periodo(ym.toString())
+                    .etiqueta(etiqueta)
+                    .horasPromedio(promH)
+                    .sla24hPorcentaje(slaPct)
+                    .build());
+        }
+
+        List<AdminLogisticsDashboardDTO.RankingLogisticoProveedorDTO> ranking = proveedores.stream()
+                .map(p -> {
+                    Long uid = p.getUsuario() != null ? p.getUsuario().getId() : null;
+                    List<SubordenFactura> list = uid != null ? subsPorUsuarioProv.getOrDefault(uid, List.of()) : List.of();
+                    long totalProv = list.size();
+                    long noCancel = list.stream().filter(s -> s.getEstado() != EstadoSuborden.CANCELADO).count();
+                    long entrProv = list.stream().filter(s -> s.getEstado() == EstadoSuborden.ENTREGADO).count();
+                    long pendProv = list.stream().filter(s -> s.getEstado() == EstadoSuborden.PENDIENTE_DESPACHO
+                            || s.getEstado() == EstadoSuborden.EN_PREPARACION).count();
+                    double sumH = 0.0;
+                    long cntH = 0;
+                    for (SubordenFactura s : list) {
+                        if ((s.getEstado() == EstadoSuborden.DESPACHADO || s.getEstado() == EstadoSuborden.ENTREGADO)
+                                && s.getFechaCreacion() != null && s.getFechaActualizacion() != null) {
+                            sumH += Math.max(15L, Duration.between(s.getFechaCreacion(), s.getFechaActualizacion()).toMinutes()) / 60.0;
+                            cntH++;
+                        }
+                    }
+                    return AdminLogisticsDashboardDTO.RankingLogisticoProveedorDTO.builder()
+                            .proveedorId(p.getId())
+                            .razonSocial(p.getRazonSocial())
+                            .subordenesTotales(totalProv)
+                            .subordenesEntregadas(entrProv)
+                            .tasaEntregaPorcentaje(noCancel > 0 ? redondear1((entrProv * 100.0) / noCancel) : 0.0)
+                            .horasDespachoPromedio(cntH > 0 ? redondear1(sumH / cntH) : 0.0)
+                            .pendientesActuales(pendProv)
+                            .build();
+                })
+                .sorted(Comparator.comparingDouble(AdminLogisticsDashboardDTO.RankingLogisticoProveedorDTO::getTasaEntregaPorcentaje).reversed())
+                .toList();
+
+        return AdminLogisticsDashboardDTO.builder()
+                .tiempoPromedioDespachoHoras(countDespachadas > 0 ? redondear1(sumaHorasDespacho / countDespachadas) : 0.0)
+                .tasaEntregaExitosaPorcentaje(validasNoCanceladas > 0 ? redondear1((entregadas * 100.0) / validasNoCanceladas) : 0.0)
+                .cumplimientoSla24hPorcentaje(countDespachadas > 0 ? redondear1((sla24hCumplidas * 100.0) / countDespachadas) : 0.0)
+                .subordenesRetrasadas24h(retrasadas24h)
+                .subordenesRetrasadas48h(retrasadas48h)
+                .embudoEstados(embudo)
+                .evolucionDespachoMensual(evolucion)
+                .rankingLogisticoProveedores(ranking)
+                .alertasCuelloBotella(alertas)
+                .build();
+    }
+
+    // =========================================================================
+    // Sprint-B05: Aprobación de Solicitudes de Nuevos Proveedores (P-ADM-13)
+    // =========================================================================
+
+    @Transactional(readOnly = true)
+    public List<AdminProviderApplicationDTO> listarSolicitudesProveedor(String estado, String search) {
+        String estadoFilter = (estado != null && !estado.trim().isEmpty()) ? estado.trim().toUpperCase() : null;
+        String searchFilter = (search != null && !search.trim().isEmpty()) ? search.trim().toLowerCase() : null;
+
+        return solicitudProveedorRepository.findAllByOrderByFechaSolicitudDesc().stream()
+                .filter(s -> estadoFilter == null || estadoFilter.equalsIgnoreCase(s.getEstado()))
+                .filter(s -> searchFilter == null
+                        || (s.getRazonSocial() != null && s.getRazonSocial().toLowerCase().contains(searchFilter))
+                        || (s.getNombreComercial() != null && s.getNombreComercial().toLowerCase().contains(searchFilter))
+                        || (s.getRuc() != null && s.getRuc().toLowerCase().contains(searchFilter))
+                        || (s.getCiudad() != null && s.getCiudad().toLowerCase().contains(searchFilter)))
+                .map(s -> AdminProviderApplicationDTO.builder()
+                        .solicitudId(s.getId())
+                        .usuarioId(s.getUsuario() != null ? s.getUsuario().getId() : null)
+                        .razonSocial(s.getRazonSocial())
+                        .nombreComercial(s.getNombreComercial())
+                        .ruc(s.getRuc())
+                        .correoContacto(s.getCorreoContacto())
+                        .telefonoContacto(s.getTelefonoContacto())
+                        .ciudad(s.getCiudad())
+                        .direccion(s.getDireccion())
+                        .anosMercado(s.getAnosMercado())
+                        .estado(s.getEstado())
+                        .motivoRechazo(s.getMotivoRechazo())
+                        .fechaSolicitud(s.getFechaSolicitud())
+                        .fechaRevision(s.getFechaRevision())
+                        .build())
+                .toList();
+    }
+
+    @Transactional
+    @Auditable(accion = "ADMIN_PROVIDER_APPLICATION_APPROVE")
+    public AdminProviderApplicationDTO.ApproveResponseDTO aprobarSolicitudProveedor(Long solicitudId, String adminCorreo, String observacion) {
+        SolicitudProveedor sol = solicitudProveedorRepository.findWithUsuarioById(solicitudId)
+                .orElseThrow(() -> new ResourceNotFoundException("Solicitud de proveedor no encontrada: " + solicitudId));
+
+        if (!"PENDIENTE".equalsIgnoreCase(sol.getEstado())) {
+            throw new BusinessException("La solicitud #" + solicitudId + " ya fue procesada con estado " + sol.getEstado(), HttpStatus.CONFLICT);
+        }
+
+        Usuario solicitante = sol.getUsuario();
+        proveedorRepository.findByIdentificacionFiscal(sol.getRuc()).ifPresent(existente -> {
+            if (solicitante == null || !existente.getUsuario().getId().equals(solicitante.getId())) {
+                throw new BusinessException("El RUC " + sol.getRuc() + " ya pertenece a otro proveedor activo.", HttpStatus.CONFLICT);
+            }
+        });
+
+        solicitante.setRol(RolUsuario.PROVEEDOR);
+        solicitante.setFechaActualizacion(Instant.now());
+        usuarioRepository.save(solicitante);
+
+        PerfilProveedor perfil = proveedorRepository.findByUsuarioId(solicitante.getId())
+                .orElseGet(PerfilProveedor::new);
+        perfil.setUsuario(solicitante);
+        perfil.setIdentificacionFiscal(sol.getRuc());
+        perfil.setRazonSocial(sol.getRazonSocial());
+        perfil.setNombreComercial(sol.getNombreComercial());
+        perfil.setTelefonoContacto(sol.getTelefonoContacto());
+        perfil.setCiudad(sol.getCiudad());
+        perfil.setDireccion(sol.getDireccion());
+        perfil.setAnosMercado(sol.getAnosMercado() != null ? sol.getAnosMercado() : "1 año");
+        perfil.setVerificado(true);
+        perfil.setFechaActualizacion(Instant.now());
+        perfil = proveedorRepository.save(perfil);
+
+        if (suscripcionRepository.findFirstByProveedorIdOrderByIdAsc(perfil.getId()).isEmpty()) {
+            SuscripcionProveedor sus = new SuscripcionProveedor();
+            sus.setProveedor(perfil);
+            sus.setPlan("BASICO_CATALOGO");
+            sus.setPrecioMensual(BigDecimal.ZERO);
+            sus.setEstado("ACTIVA");
+            sus.setIncluyeFacturacionSunat(false);
+            sus.setIncluyeGuiaRemision(false);
+            suscripcionRepository.save(sus);
+        }
+
+        Long adminId = usuarioRepository.findByCorreo(adminCorreo).map(Usuario::getId).orElse(null);
+        Instant ahora = Instant.now();
+        sol.setEstado("APROBADA");
+        sol.setMotivoRechazo(null);
+        sol.setRevisadoPor(adminId);
+        sol.setFechaRevision(ahora);
+        solicitudProveedorRepository.save(sol);
+
+        return AdminProviderApplicationDTO.ApproveResponseDTO.builder()
+                .solicitudId(sol.getId())
+                .estado("APROBADA")
+                .proveedorIdCreado(perfil.getId())
+                .mensaje("Solicitud aprobada; perfil de proveedor habilitado.")
+                .fechaRevision(ahora)
+                .build();
+    }
+
+    @Transactional
+    @Auditable(accion = "ADMIN_PROVIDER_APPLICATION_REJECT")
+    public AdminProviderApplicationDTO.RejectResponseDTO rechazarSolicitudProveedor(Long solicitudId, String adminCorreo, String motivo) {
+        if (motivo == null || motivo.trim().isEmpty()) {
+            throw new IllegalArgumentException("El motivo de rechazo es obligatorio.");
+        }
+        SolicitudProveedor sol = solicitudProveedorRepository.findWithUsuarioById(solicitudId)
+                .orElseThrow(() -> new ResourceNotFoundException("Solicitud de proveedor no encontrada: " + solicitudId));
+
+        if (!"PENDIENTE".equalsIgnoreCase(sol.getEstado())) {
+            throw new BusinessException("La solicitud #" + solicitudId + " ya fue procesada con estado " + sol.getEstado(), HttpStatus.CONFLICT);
+        }
+
+        Long adminId = usuarioRepository.findByCorreo(adminCorreo).map(Usuario::getId).orElse(null);
+        Instant ahora = Instant.now();
+        sol.setEstado("RECHAZADA");
+        sol.setMotivoRechazo(motivo.trim());
+        sol.setRevisadoPor(adminId);
+        sol.setFechaRevision(ahora);
+        solicitudProveedorRepository.save(sol);
+
+        return AdminProviderApplicationDTO.RejectResponseDTO.builder()
+                .solicitudId(sol.getId())
+                .estado("RECHAZADA")
+                .motivoRechazo(sol.getMotivoRechazo())
+                .fechaRevision(ahora)
+                .build();
+    }
+
+    // =========================================================================
+    // Sprint-B07: Auditoría (P-ADM-11) y Configuración Comercial (P-ADM-12)
+    // =========================================================================
+
+    @Transactional(readOnly = true)
+    public AdminAuditLogPageDTO consultarAuditoria(String accion, String usuario, String resultado, int page, int size) {
+        String a = (accion != null && !accion.trim().isEmpty()) ? accion.trim() : null;
+        String u = (usuario != null && !usuario.trim().isEmpty()) ? usuario.trim() : null;
+        String r = (resultado != null && !resultado.trim().isEmpty()) ? resultado.trim() : null;
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), 100);
+
+        Page<RegistroAuditoriaAdmin> pagina = auditRepository.buscarConFiltros(a, u, r, PageRequest.of(safePage, safeSize));
+        List<AdminAuditLogPageDTO.AuditItemDTO> items = pagina.getContent().stream()
+                .map(reg -> AdminAuditLogPageDTO.AuditItemDTO.builder()
+                        .id(reg.getId())
+                        .timestamp(reg.getTimestampEvento())
+                        .ip(reg.getIpOrigen())
+                        .usuario(reg.getUsuarioCorreo())
+                        .accion(reg.getAccion())
+                        .metodo(reg.getMetodo())
+                        .resultado(reg.getResultado())
+                        .duracionMs(reg.getDuracionMs())
+                        .build())
+                .toList();
+
+        return AdminAuditLogPageDTO.builder()
+                .contenido(items)
+                .pagina(pagina.getNumber())
+                .tamano(pagina.getSize())
+                .totalElementos(pagina.getTotalElements())
+                .totalPaginas(pagina.getTotalPages())
+                .esUltima(pagina.isLast())
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] generarCsvAuditoria() {
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(LIMA_ZONE);
+        List<RegistroAuditoriaAdmin> logs = auditRepository.findAllByOrderByTimestampEventoDescIdDesc();
+        StringBuilder sb = new StringBuilder();
+        sb.append('\uFEFF');
+        sb.append("ID,Fecha Lima,IP Origen,Usuario,Accion,Metodo,Resultado,Duracion (ms)\n");
+        for (RegistroAuditoriaAdmin r : logs) {
+            sb.append(r.getId()).append(',')
+                    .append(csvCell(r.getTimestampEvento() != null ? fmt.format(r.getTimestampEvento()) : "")).append(',')
+                    .append(csvCell(r.getIpOrigen())).append(',')
+                    .append(csvCell(r.getUsuarioCorreo())).append(',')
+                    .append(csvCell(r.getAccion())).append(',')
+                    .append(csvCell(r.getMetodo())).append(',')
+                    .append(csvCell(r.getResultado())).append(',')
+                    .append(r.getDuracionMs()).append('\n');
+        }
+        return sb.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    @Transactional
+    public AdminSettingsDTO obtenerConfiguracion() {
+        return toSettingsDTO(obtenerOCrearConfiguracion());
+    }
+
+    @Transactional
+    @Auditable(accion = "ADMIN_SETTINGS_UPDATE")
+    public AdminSettingsDTO actualizarConfiguracion(AdminSettingsDTO dto) {
+        ConfiguracionPlataforma cfg = obtenerOCrearConfiguracion();
+        cfg.setIgvPorcentaje(dto.getIgvPorcentaje().setScale(2, RoundingMode.HALF_UP));
+        cfg.setComisionMarketplacePorcentaje(dto.getComisionMarketplacePorcentaje().setScale(2, RoundingMode.HALF_UP));
+        cfg.setTipoCambioUsdPen(dto.getTipoCambioUsdPen().setScale(3, RoundingMode.HALF_UP));
+        cfg.setTarifaPlanBasico(dto.getTarifaPlanBasico().setScale(2, RoundingMode.HALF_UP));
+        cfg.setTarifaPlanPro(dto.getTarifaPlanPro().setScale(2, RoundingMode.HALF_UP));
+        cfg.setTarifaPlanEnterprise(dto.getTarifaPlanEnterprise().setScale(2, RoundingMode.HALF_UP));
+        cfg.setBannerAvisoGlobal(dto.getBannerAvisoGlobal() != null ? dto.getBannerAvisoGlobal().trim() : "");
+        cfg.setModoMantenimientoInformativo(dto.isModoMantenimientoInformativo());
+        cfg.setFechaActualizacion(Instant.now());
+        return toSettingsDTO(configuracionRepository.save(cfg));
+    }
+
+    private ConfiguracionPlataforma obtenerOCrearConfiguracion() {
+        return configuracionRepository.findById(1L).orElseGet(() -> {
+            ConfiguracionPlataforma def = new ConfiguracionPlataforma();
+            def.setId(1L);
+            return configuracionRepository.save(def);
+        });
+    }
+
+    private AdminSettingsDTO toSettingsDTO(ConfiguracionPlataforma cfg) {
+        return AdminSettingsDTO.builder()
+                .igvPorcentaje(cfg.getIgvPorcentaje())
+                .comisionMarketplacePorcentaje(cfg.getComisionMarketplacePorcentaje())
+                .tipoCambioUsdPen(cfg.getTipoCambioUsdPen())
+                .tarifaPlanBasico(cfg.getTarifaPlanBasico())
+                .tarifaPlanPro(cfg.getTarifaPlanPro())
+                .tarifaPlanEnterprise(cfg.getTarifaPlanEnterprise())
+                .bannerAvisoGlobal(cfg.getBannerAvisoGlobal())
+                .modoMantenimientoInformativo(cfg.isModoMantenimientoInformativo())
+                .fechaActualizacion(cfg.getFechaActualizacion())
+                .build();
+    }
+
+    private double redondear1(double value) {
+        return Math.round(value * 10.0) / 10.0;
+    }
+
+    private double redondear2(double value) {
+        return Math.round(value * 100.0) / 100.0;
     }
 }

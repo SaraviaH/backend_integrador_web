@@ -27,6 +27,8 @@ public class ProveedorPerfilResponseDTO {
     private String anosMercado;
     private String descripcion;
     private String politicaComercial;
+    private String urlLogo;
+    private String urlBanner;
     private BigDecimal calificacion;
     private Boolean verificado;
     private Boolean destacado;

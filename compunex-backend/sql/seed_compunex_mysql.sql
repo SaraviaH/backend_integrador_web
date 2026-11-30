@@ -17,11 +17,12 @@ BEGIN
     DECLARE v_prov2_id BIGINT;
     DECLARE v_prov_id BIGINT;
     DECLARE v_prod_id BIGINT;
+    DECLARE v_user_prov1_id BIGINT;
     DECLARE v_user_prov2_id BIGINT;
     DECLARE v_user_cli_id BIGINT;
     DECLARE v_ord_id BIGINT;
     DECLARE v_sub_id BIGINT;
-    DECLARE v_base_url VARCHAR(255) DEFAULT 'http://localhost:8080/api/v1/media/files/products/';
+    DECLARE v_base_url VARCHAR(255) DEFAULT '/uploads/products/';
     DECLARE v_existing_count INT DEFAULT 0;
 
     -- 1. Categorias (8 base + cooling y cases)
@@ -52,7 +53,7 @@ BEGIN
     WHERE NOT EXISTS (SELECT 1 FROM subcategorias s WHERE s.categoria_id = tmp.c_id AND s.nombre = tmp.sub_nom);
 
     -- 2. Perfiles de prueba (Proveedor 1 TechNova, Proveedor 2 AndroCorp, Cliente Comercial Tech)
-    SELECT id INTO v_prov1_id FROM perfiles_proveedor ORDER BY id ASC LIMIT 1;
+    SELECT id, usuario_id INTO v_prov1_id, v_user_prov1_id FROM perfiles_proveedor ORDER BY id ASC LIMIT 1;
     IF v_prov1_id IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Arranca el backend Spring Boot una vez primero para que DataInitializer cree Admin y TechNova.';
     END IF;
@@ -694,11 +695,11 @@ BEGIN
         VALUES (UUID_TO_BIN(UUID()), 'ORD-SEED-001', v_user_cli_id, 'FACTURA', '20607776661', 'Comercial Tech MYPE S.A.C.', 'Jr. Camana 450, Lima', 'TRANSFERENCIA_B2B', 'PEN', 1000.00, 180.00, 1180.00, 'PAGADO', DATE_SUB(NOW(), INTERVAL 12 DAY), DATE_SUB(NOW(), INTERVAL 8 DAY));
         SET v_ord_id = LAST_INSERT_ID();
         INSERT INTO subordenes_factura (uuid, orden_id, proveedor_id, numero_comprobante, tipo_comprobante, moneda, subtotal, igv, total, estado, fecha_creacion, fecha_actualizacion)
-        VALUES (UUID_TO_BIN(UUID()), v_ord_id, v_prov1_id, 'F001-0000101', 'FACTURA', 'PEN', 600.00, 108.00, 708.00, 'ENTREGADO', DATE_SUB(NOW(), INTERVAL 12 DAY), DATE_SUB(NOW(), INTERVAL 8 DAY));
+        VALUES (UUID_TO_BIN(UUID()), v_ord_id, v_user_prov1_id, 'F001-0000101', 'FACTURA', 'PEN', 600.00, 108.00, 708.00, 'ENTREGADO', DATE_SUB(NOW(), INTERVAL 12 DAY), DATE_SUB(NOW(), INTERVAL 8 DAY));
         SET v_sub_id = LAST_INSERT_ID();
         INSERT INTO orden_items (suborden_id, producto_id, cantidad, precio_unitario, subtotal) SELECT v_sub_id, id, 5, precio_unitario_ref, ROUND(5 * precio_unitario_ref, 2) FROM productos WHERE proveedor_id = v_prov1_id AND estado = 'ACTIVO' ORDER BY id ASC LIMIT 1;
         INSERT INTO subordenes_factura (uuid, orden_id, proveedor_id, numero_comprobante, tipo_comprobante, moneda, subtotal, igv, total, estado, fecha_creacion, fecha_actualizacion)
-        VALUES (UUID_TO_BIN(UUID()), v_ord_id, v_prov2_id, 'F002-0000201', 'FACTURA', 'PEN', 400.00, 72.00, 472.00, 'ENTREGADO', DATE_SUB(NOW(), INTERVAL 12 DAY), DATE_SUB(NOW(), INTERVAL 8 DAY));
+        VALUES (UUID_TO_BIN(UUID()), v_ord_id, v_user_prov2_id, 'F002-0000201', 'FACTURA', 'PEN', 400.00, 72.00, 472.00, 'ENTREGADO', DATE_SUB(NOW(), INTERVAL 12 DAY), DATE_SUB(NOW(), INTERVAL 8 DAY));
         SET v_sub_id = LAST_INSERT_ID();
         INSERT INTO orden_items (suborden_id, producto_id, cantidad, precio_unitario, subtotal) SELECT v_sub_id, id, 4, precio_unitario_ref, ROUND(4 * precio_unitario_ref, 2) FROM productos WHERE proveedor_id = v_prov2_id AND estado = 'ACTIVO' ORDER BY id ASC LIMIT 1;
 
@@ -707,11 +708,11 @@ BEGIN
         VALUES (UUID_TO_BIN(UUID()), 'ORD-SEED-002', v_user_cli_id, 'FACTURA', '20607776661', 'Comercial Tech MYPE S.A.C.', 'Jr. Camana 450, Lima', 'TARJETA_CORPORATIVA', 'PEN', 850.00, 153.00, 1003.00, 'PROCESANDO', DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 1 DAY));
         SET v_ord_id = LAST_INSERT_ID();
         INSERT INTO subordenes_factura (uuid, orden_id, proveedor_id, numero_comprobante, tipo_comprobante, moneda, subtotal, igv, total, estado, fecha_creacion, fecha_actualizacion)
-        VALUES (UUID_TO_BIN(UUID()), v_ord_id, v_prov1_id, 'F001-0000102', 'FACTURA', 'PEN', 500.00, 90.00, 590.00, 'DESPACHADO', DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 1 DAY));
+        VALUES (UUID_TO_BIN(UUID()), v_ord_id, v_user_prov1_id, 'F001-0000102', 'FACTURA', 'PEN', 500.00, 90.00, 590.00, 'DESPACHADO', DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 1 DAY));
         SET v_sub_id = LAST_INSERT_ID();
         INSERT INTO orden_items (suborden_id, producto_id, cantidad, precio_unitario, subtotal) SELECT v_sub_id, id, 3, precio_unitario_ref, ROUND(3 * precio_unitario_ref, 2) FROM productos WHERE proveedor_id = v_prov1_id AND estado = 'ACTIVO' ORDER BY id DESC LIMIT 1;
         INSERT INTO subordenes_factura (uuid, orden_id, proveedor_id, numero_comprobante, tipo_comprobante, moneda, subtotal, igv, total, estado, fecha_creacion, fecha_actualizacion)
-        VALUES (UUID_TO_BIN(UUID()), v_ord_id, v_prov2_id, 'F002-0000202', 'FACTURA', 'PEN', 350.00, 63.00, 413.00, 'EN_PREPARACION', DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 1 DAY));
+        VALUES (UUID_TO_BIN(UUID()), v_ord_id, v_user_prov2_id, 'F002-0000202', 'FACTURA', 'PEN', 350.00, 63.00, 413.00, 'EN_PREPARACION', DATE_SUB(NOW(), INTERVAL 4 DAY), DATE_SUB(NOW(), INTERVAL 1 DAY));
         SET v_sub_id = LAST_INSERT_ID();
         INSERT INTO orden_items (suborden_id, producto_id, cantidad, precio_unitario, subtotal) SELECT v_sub_id, id, 2, precio_unitario_ref, ROUND(2 * precio_unitario_ref, 2) FROM productos WHERE proveedor_id = v_prov2_id AND estado = 'ACTIVO' ORDER BY id DESC LIMIT 1;
 
@@ -720,7 +721,7 @@ BEGIN
         VALUES (UUID_TO_BIN(UUID()), 'ORD-SEED-003', v_user_cli_id, 'FACTURA', '20607776661', 'Comercial Tech MYPE S.A.C.', 'Jr. Camana 450, Lima', 'CREDITO_B2B', 'PEN', 320.00, 57.60, 377.60, 'PAGADO', DATE_SUB(NOW(), INTERVAL 1 DAY), NOW());
         SET v_ord_id = LAST_INSERT_ID();
         INSERT INTO subordenes_factura (uuid, orden_id, proveedor_id, numero_comprobante, tipo_comprobante, moneda, subtotal, igv, total, estado, fecha_creacion, fecha_actualizacion)
-        VALUES (UUID_TO_BIN(UUID()), v_ord_id, v_prov2_id, 'F002-0000203', 'FACTURA', 'PEN', 320.00, 57.60, 377.60, 'PENDIENTE_DESPACHO', DATE_SUB(NOW(), INTERVAL 1 DAY), NOW());
+        VALUES (UUID_TO_BIN(UUID()), v_ord_id, v_user_prov2_id, 'F002-0000203', 'FACTURA', 'PEN', 320.00, 57.60, 377.60, 'PENDIENTE_DESPACHO', DATE_SUB(NOW(), INTERVAL 1 DAY), NOW());
         SET v_sub_id = LAST_INSERT_ID();
         INSERT INTO orden_items (suborden_id, producto_id, cantidad, precio_unitario, subtotal) SELECT v_sub_id, id, 2, precio_unitario_ref, ROUND(2 * precio_unitario_ref, 2) FROM productos WHERE proveedor_id = v_prov2_id AND estado = 'ACTIVO' ORDER BY id ASC LIMIT 1;
 
@@ -729,7 +730,7 @@ BEGIN
         VALUES (UUID_TO_BIN(UUID()), 'ORD-SEED-004', v_user_cli_id, 'FACTURA', '20607776661', 'Comercial Tech MYPE S.A.C.', 'Jr. Camana 450, Lima', 'TRANSFERENCIA_B2B', 'PEN', 200.00, 36.00, 236.00, 'CANCELADO', DATE_SUB(NOW(), INTERVAL 6 DAY), DATE_SUB(NOW(), INTERVAL 5 DAY));
         SET v_ord_id = LAST_INSERT_ID();
         INSERT INTO subordenes_factura (uuid, orden_id, proveedor_id, numero_comprobante, tipo_comprobante, moneda, subtotal, igv, total, estado, fecha_creacion, fecha_actualizacion)
-        VALUES (UUID_TO_BIN(UUID()), v_ord_id, v_prov1_id, 'F001-0000103', 'FACTURA', 'PEN', 200.00, 36.00, 236.00, 'CANCELADO', DATE_SUB(NOW(), INTERVAL 6 DAY), DATE_SUB(NOW(), INTERVAL 5 DAY));
+        VALUES (UUID_TO_BIN(UUID()), v_ord_id, v_user_prov1_id, 'F001-0000103', 'FACTURA', 'PEN', 200.00, 36.00, 236.00, 'CANCELADO', DATE_SUB(NOW(), INTERVAL 6 DAY), DATE_SUB(NOW(), INTERVAL 5 DAY));
         SET v_sub_id = LAST_INSERT_ID();
         INSERT INTO orden_items (suborden_id, producto_id, cantidad, precio_unitario, subtotal) SELECT v_sub_id, id, 2, precio_unitario_ref, ROUND(2 * precio_unitario_ref, 2) FROM productos WHERE proveedor_id = v_prov1_id AND estado = 'ACTIVO' ORDER BY id ASC LIMIT 1;
     END IF;

@@ -12,5 +12,9 @@ public interface AdminProductoService {
 
     ProductoPaginadoResponseDTO listarProductosAdmin(String search, Pageable pageable);
 
+    default ProductoPaginadoResponseDTO listarProductosAdmin(String search, String categoriaId, String estado, Pageable pageable) {
+        return listarProductosAdmin(search, pageable);
+    }
+
     CambioEstadoResponseDTO cambiarEstadoPublicacionAdmin(Long productoId, CambiarEstadoProductoDTO request);
 }

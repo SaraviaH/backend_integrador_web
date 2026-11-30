@@ -268,7 +268,17 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () => import('./features/admin/dashboard/admin-dashboard.component').then(m => m.AdminDashboardComponent),
-        title: 'Dashboard y Gráficas · Consola Admin COMPUNEX'
+        title: 'Dashboard Ejecutivo · Consola Admin COMPUNEX'
+      },
+      {
+        path: 'dashboard/commercial',
+        loadComponent: () => import('./features/admin/dashboard/admin-commercial-dashboard.component').then(m => m.AdminCommercialDashboardComponent),
+        title: 'Dashboard Comercial y Split Order · Consola Admin COMPUNEX'
+      },
+      {
+        path: 'dashboard/logistics',
+        loadComponent: () => import('./features/admin/dashboard/admin-logistics-dashboard.component').then(m => m.AdminLogisticsDashboardComponent),
+        title: 'Dashboard Logístico y SLA · Consola Admin COMPUNEX'
       },
       {
         path: 'reports',
@@ -286,9 +296,24 @@ export const routes: Routes = [
         title: 'Moderar Productos · Consola Admin COMPUNEX'
       },
       {
+        path: 'categories',
+        loadComponent: () => import('./features/admin/categories/admin-categories.component').then(m => m.AdminCategoriesComponent),
+        title: 'Categorías B2B · Consola Admin COMPUNEX'
+      },
+      {
+        path: 'provider-applications',
+        loadComponent: () => import('./features/admin/provider-applications/admin-provider-applications.component').then(m => m.AdminProviderApplicationsComponent),
+        title: 'Aprobación de Proveedores · Consola Admin COMPUNEX'
+      },
+      {
         path: 'providers',
         loadComponent: () => import('./features/admin/providers/admin-providers.component').then(m => m.AdminProvidersComponent),
         title: 'Proveedores · Consola Admin COMPUNEX'
+      },
+      {
+        path: 'providers/:id',
+        loadComponent: () => import('./features/admin/providers/admin-provider-detail.component').then(m => m.AdminProviderDetailComponent),
+        title: 'Ficha de Proveedor · Consola Admin COMPUNEX'
       },
       {
         path: 'users',
@@ -299,6 +324,21 @@ export const routes: Routes = [
         path: 'orders',
         loadComponent: () => import('./features/admin/orders/admin-orders.component').then(m => m.AdminOrdersComponent),
         title: 'Órdenes Globales · Consola Admin COMPUNEX'
+      },
+      {
+        path: 'orders/:id',
+        loadComponent: () => import('./features/admin/orders/admin-order-detail.component').then(m => m.AdminOrderDetailComponent),
+        title: 'Detalle de Orden · Consola Admin COMPUNEX'
+      },
+      {
+        path: 'audit',
+        loadComponent: () => import('./features/admin/audit/admin-audit.component').then(m => m.AdminAuditComponent),
+        title: 'Bitácora de Auditoría · Consola Admin COMPUNEX'
+      },
+      {
+        path: 'settings',
+        loadComponent: () => import('./features/admin/settings/admin-settings.component').then(m => m.AdminSettingsComponent),
+        title: 'Configuración Comercial · Consola Admin COMPUNEX'
       }
     ]
   },

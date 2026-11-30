@@ -42,7 +42,7 @@ import { ToastStateService } from '../../../core/state/toast-state.service';
       </div>
 
       <!-- Tarjetas de Descarga -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
         <article class="bg-white dark:bg-[#0F3043] rounded-2xl border border-[#CFE4EE] dark:border-[#1D4960] p-5 shadow-sm flex flex-col justify-between gap-4">
           <div class="space-y-1.5">
             <span class="px-2 py-0.5 rounded bg-[#E1F2FA] dark:bg-[#0A2535] text-[10px] font-bold text-[#1786B4] dark:text-[#4FB3DA]">EXCEL CSV</span>
@@ -94,6 +94,24 @@ import { ToastStateService } from '../../../core/state/toast-state.service';
             class="w-full py-2.5 rounded-xl bg-[#1786B4] hover:bg-[#0F5E83] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
           >
             {{ downloading() === 'subscriptions' ? 'Generando...' : 'Descargar Suscripciones (.csv)' }}
+          </button>
+        </article>
+
+        <article class="bg-white dark:bg-[#0F3043] rounded-2xl border border-[#CFE4EE] dark:border-[#1D4960] p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-1.5">
+            <span class="px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">GOBIERNO AOP</span>
+            <h2 class="text-sm font-bold text-[#04202E] dark:text-white">Bitácora de Auditoría (.csv)</h2>
+            <p class="text-xs text-[#527588] dark:text-[#B8DFEF]">
+              Registro histórico inmutable de acciones administrativas, IP, usuario, resultado y latencia en milisegundos.
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="download('audit', 'compunex-auditoria-sistema.csv')"
+            [disabled]="downloading() === 'audit'"
+            class="w-full py-2.5 rounded-xl bg-[#1786B4] hover:bg-[#0F5E83] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+          >
+            {{ downloading() === 'audit' ? 'Generando...' : 'Descargar Auditoría (.csv)' }}
           </button>
         </article>
       </div>
@@ -160,7 +178,7 @@ export class AdminReportsComponent implements OnInit {
     });
   }
 
-  public download(type: 'executive' | 'orders' | 'subscriptions', filename: string): void {
+  public download(type: 'executive' | 'orders' | 'subscriptions' | 'audit', filename: string): void {
     this.downloading.set(type);
     this.adminApi.downloadReport(type).subscribe({
       next: (blob) => {

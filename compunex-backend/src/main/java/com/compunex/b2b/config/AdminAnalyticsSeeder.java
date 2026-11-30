@@ -1,5 +1,7 @@
 package com.compunex.b2b.config;
 
+import com.compunex.b2b.modules.admin.entity.SolicitudProveedor;
+import com.compunex.b2b.modules.admin.repository.SolicitudProveedorRepository;
 import com.compunex.b2b.modules.auth.entity.EstadoUsuario;
 import com.compunex.b2b.modules.auth.entity.RolUsuario;
 import com.compunex.b2b.modules.auth.entity.Usuario;
@@ -44,6 +46,7 @@ public class AdminAnalyticsSeeder implements CommandLineRunner {
     private final UsuarioRepository usuarioRepository;
     private final PerfilProveedorRepository proveedorRepository;
     private final ProductoRepository productoRepository;
+    private final SolicitudProveedorRepository solicitudProveedorRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -60,6 +63,7 @@ public class AdminAnalyticsSeeder implements CommandLineRunner {
         boolean yaSembrado = ordenRepository.findAll().stream()
                 .anyMatch(o -> o.getCodigoOrden() != null && o.getCodigoOrden().startsWith("ORD-HIST-2026-"));
         if (yaSembrado) {
+            asegurarSolicitudesProveedorEjemplo();
             return;
         }
 
@@ -200,7 +204,65 @@ public class AdminAnalyticsSeeder implements CommandLineRunner {
             ordenRepository.save(orden);
         }
 
+        asegurarSolicitudesProveedorEjemplo();
         log.info("[COMPUNEX-ANALYTICS] Historico analitico de {} ordenes sembrado para dashboard y reportes.", specs.size());
+    }
+
+    private void asegurarSolicitudesProveedorEjemplo() {
+        if (solicitudProveedorRepository.count() > 0) {
+            return;
+        }
+        Usuario solUser1 = usuarioRepository.findByCorreo("ventas@andinahardware.pe")
+                .orElseGet(() -> crearComprador("Importadora Andina Tech S.A.C.", "ventas@andinahardware.pe"));
+        Usuario solUser2 = usuarioRepository.findByCorreo("contacto@pacificoenterprise.pe")
+                .orElseGet(() -> crearComprador("Pacífico Hardware Mayorista S.A.C.", "contacto@pacificoenterprise.pe"));
+        Usuario solUser3 = usuarioRepository.findByCorreo("ventas@megaredes.pe")
+                .orElseGet(() -> crearComprador("MegaRedes & Servidores S.A.C.", "ventas@megaredes.pe"));
+
+        Instant ahora = Instant.now();
+
+        SolicitudProveedor s1 = new SolicitudProveedor();
+        s1.setUsuario(solUser1);
+        s1.setRazonSocial("Importadora Andina Tech S.A.C.");
+        s1.setNombreComercial("Andina Hardware Mayorista");
+        s1.setRuc("20611223344");
+        s1.setCorreoContacto("ventas@andinahardware.pe");
+        s1.setTelefonoContacto("+51 991 223 344");
+        s1.setCiudad("Arequipa");
+        s1.setDireccion("Av. Ejército 710, Yanahuara");
+        s1.setAnosMercado("5 años");
+        s1.setEstado("PENDIENTE");
+        s1.setFechaSolicitud(ahora.minus(18, ChronoUnit.HOURS));
+        solicitudProveedorRepository.save(s1);
+
+        SolicitudProveedor s2 = new SolicitudProveedor();
+        s2.setUsuario(solUser2);
+        s2.setRazonSocial("Pacífico Hardware Mayorista S.A.C.");
+        s2.setNombreComercial("Pacífico Enterprise B2B");
+        s2.setRuc("20614455667");
+        s2.setCorreoContacto("contacto@pacificoenterprise.pe");
+        s2.setTelefonoContacto("+51 982 445 667");
+        s2.setCiudad("Trujillo");
+        s2.setDireccion("Av. Larco 1150, Víctor Larco");
+        s2.setAnosMercado("4 años");
+        s2.setEstado("PENDIENTE");
+        s2.setFechaSolicitud(ahora.minus(6, ChronoUnit.HOURS));
+        solicitudProveedorRepository.save(s2);
+
+        SolicitudProveedor s3 = new SolicitudProveedor();
+        s3.setUsuario(solUser3);
+        s3.setRazonSocial("MegaRedes & Servidores S.A.C.");
+        s3.setNombreComercial("MegaRedes Enterprise B2B");
+        s3.setRuc("20609911223");
+        s3.setCorreoContacto("ventas@megaredes.pe");
+        s3.setTelefonoContacto("+51 944 812 300");
+        s3.setCiudad("Lima");
+        s3.setDireccion("Av. Petit Thouars 2450, Lince");
+        s3.setAnosMercado("6 años");
+        s3.setEstado("APROBADA");
+        s3.setFechaSolicitud(ahora.minus(48, ChronoUnit.HOURS));
+        s3.setFechaRevision(ahora.minus(36, ChronoUnit.HOURS));
+        solicitudProveedorRepository.save(s3);
     }
 
     private BigDecimal normalizarPrecioSoles(Producto p) {

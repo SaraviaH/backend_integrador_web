@@ -128,10 +128,9 @@ import { ProviderProfile } from '../../../core/models/provider.model';
               1. Imágenes de Marca (Media API)
             </h3>
 
-            <!-- Aviso explícito sobre limitación de persistencia de logo/banner -->
-            <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-700/60 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-              <strong class="block mb-1 text-amber-950 dark:text-amber-100">Nota sobre persistencia de logo y portada</strong>
-              Los archivos seleccionados se suben al servidor multimedia (<code class="px-1 py-0.5 rounded bg-amber-100/80 dark:bg-amber-900/50 font-mono">/api/v1/media/upload</code>) para la vista previa de esta sesión, pero la persistencia permanente de <code class="px-1 py-0.5 rounded bg-amber-100/80 dark:bg-amber-900/50 font-mono">urlLogo</code> y <code class="px-1 py-0.5 rounded bg-amber-100/80 dark:bg-amber-900/50 font-mono">urlBanner</code> en base de datos está pendiente del endpoint <code class="px-1 py-0.5 rounded bg-amber-100/80 dark:bg-amber-900/50 font-mono">PUT /api/v1/providers/me/profile</code> en el backend.
+            <div class="p-4 rounded-xl bg-[#E1F2FA]/70 dark:bg-[#0A2535] border border-[#CFE4EE] dark:border-[#1D4960] text-xs text-[#0A3C55] dark:text-[#B8DFEF] leading-relaxed">
+              <strong class="block mb-1 text-[#04202E] dark:text-[#F2F9FC]">Imágenes corporativas</strong>
+              Los archivos se suben al servidor multimedia (<code class="px-1 py-0.5 rounded bg-white/80 dark:bg-[#0F3043] font-mono">/api/v1/media/upload</code>) y se guardan permanentemente al pulsar <strong>Guardar Perfil Corporativo</strong>.
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -403,7 +402,7 @@ export class ProviderCompanyProfileComponent implements OnInit {
         next: (res) => {
           this.isUploadingLogo.set(false);
           this.form.patchValue({ urlLogo: res.url });
-          this.toastState.info('Archivo cargado correctamente', 'Logo cargado en vista previa; su persistencia permanente requiere PUT en el backend.', 'upload-logo');
+          this.toastState.info('Logo cargado', 'Presiona Guardar Perfil Corporativo para persistir el cambio.', 'upload-logo');
         },
         error: () => {
           this.isUploadingLogo.set(false);
@@ -416,7 +415,7 @@ export class ProviderCompanyProfileComponent implements OnInit {
         next: (res) => {
           this.isUploadingBanner.set(false);
           this.form.patchValue({ urlBanner: res.url });
-          this.toastState.info('Archivo cargado correctamente', 'Banner cargado en vista previa; su persistencia permanente requiere PUT en el backend.', 'upload-banner');
+          this.toastState.info('Banner cargado', 'Presiona Guardar Perfil Corporativo para persistir el cambio.', 'upload-banner');
         },
         error: () => {
           this.isUploadingBanner.set(false);

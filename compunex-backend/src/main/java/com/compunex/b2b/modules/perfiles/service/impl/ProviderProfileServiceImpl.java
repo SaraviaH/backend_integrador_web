@@ -6,6 +6,7 @@ import com.compunex.b2b.modules.auth.entity.RolUsuario;
 import com.compunex.b2b.modules.auth.entity.Usuario;
 import com.compunex.b2b.modules.auth.repository.UsuarioRepository;
 import com.compunex.b2b.modules.perfiles.dto.request.ActivarProveedorRequestDTO;
+import com.compunex.b2b.modules.perfiles.dto.request.ActualizarPerfilProveedorRequestDTO;
 import com.compunex.b2b.modules.perfiles.dto.response.ActivarProveedorResponseDTO;
 import com.compunex.b2b.modules.perfiles.dto.response.ProveedorPerfilResponseDTO;
 import com.compunex.b2b.modules.perfiles.entity.PerfilProveedor;
@@ -91,6 +92,40 @@ public class ProviderProfileServiceImpl implements ProviderProfileService {
         );
     }
 
+    @Override
+    @Transactional
+    public ProveedorPerfilResponseDTO actualizarPerfil(String correo, ActualizarPerfilProveedorRequestDTO request) {
+        Usuario usuario = usuarioRepository.findByCorreo(correo)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+
+        PerfilProveedor perfil = perfilProveedorRepository.findByUsuarioId(usuario.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Perfil de proveedor no encontrado"));
+
+        perfil.setNombreComercial(request.getNombreComercial().trim());
+        perfil.setTelefonoContacto(request.getTelefonoContacto().trim());
+        perfil.setDireccion(request.getDireccion().trim());
+        perfil.setCiudad(request.getCiudad().trim());
+        if (request.getAnosMercado() != null) {
+            perfil.setAnosMercado(request.getAnosMercado().trim());
+        }
+        if (request.getDescripcion() != null) {
+            perfil.setDescripcion(request.getDescripcion().trim());
+        }
+        if (request.getPoliticaComercial() != null) {
+            perfil.setPoliticaComercial(request.getPoliticaComercial().trim());
+        }
+        if (request.getUrlLogo() != null) {
+            perfil.setUrlLogo(request.getUrlLogo().trim());
+        }
+        if (request.getUrlBanner() != null) {
+            perfil.setUrlBanner(request.getUrlBanner().trim());
+        }
+        perfil.setFechaActualizacion(Instant.now());
+
+        perfil = perfilProveedorRepository.save(perfil);
+        return mapToResponse(usuario, perfil);
+    }
+
     private ProveedorPerfilResponseDTO mapToResponse(Usuario usuario, PerfilProveedor perfil) {
         return ProveedorPerfilResponseDTO.builder()
                 .proveedorId(perfil.getId())
@@ -105,6 +140,8 @@ public class ProviderProfileServiceImpl implements ProviderProfileService {
                 .anosMercado(perfil.getAnosMercado())
                 .descripcion(perfil.getDescripcion())
                 .politicaComercial(perfil.getPoliticaComercial())
+                .urlLogo(perfil.getUrlLogo())
+                .urlBanner(perfil.getUrlBanner())
                 .calificacion(perfil.getCalificacion())
                 .verificado(perfil.getVerificado())
                 .destacado(perfil.getDestacado())

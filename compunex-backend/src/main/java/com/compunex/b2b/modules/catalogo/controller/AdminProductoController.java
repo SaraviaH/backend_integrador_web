@@ -35,11 +35,16 @@ public class AdminProductoController {
     )
     public ResponseEntity<ProductoPaginadoResponseDTO> listarProductos(
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) String categoriaId,
+            @RequestParam(required = false) String estado,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "fechaPublicacion"));
-        ProductoPaginadoResponseDTO response = productoService.listarProductosAdmin(search, pageable);
+        boolean hasExtraFilters = (categoriaId != null && !categoriaId.isBlank()) || (estado != null && !estado.isBlank());
+        ProductoPaginadoResponseDTO response = hasExtraFilters
+                ? productoService.listarProductosAdmin(search, categoriaId, estado, pageable)
+                : productoService.listarProductosAdmin(search, pageable);
         return ResponseEntity.ok(response);
     }
 
