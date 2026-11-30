@@ -77,6 +77,13 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- PostgreSQL Driver (soporte para desarrollo local en PostgreSQL 18) -->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
 		<!-- H2 In-Memory DB (Para Pruebas Unitarias TDD) -->
 		<dependency>
 			<groupId>com.h2database</groupId>
@@ -133,6 +140,15 @@
 							<version>${lombok.version}</version>
 						</path>
 					</annotationProcessorPaths>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<systemPropertyVariables>
+						<spring.config.location>classpath:/application.properties</spring.config.location>
+					</systemPropertyVariables>
 				</configuration>
 			</plugin>
 			<plugin>

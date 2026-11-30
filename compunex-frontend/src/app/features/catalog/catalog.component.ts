@@ -527,6 +527,14 @@ export class CatalogComponent implements OnInit, OnDestroy {
     const cantidad = 1;
     const result = this.cartState.addItem(product, cantidad);
     if (!result.added) {
+      if (result.reason === 'OWN_PRODUCT') {
+        this.toastState.warning(
+          'Producto propio',
+          'No puedes agregar tus propios productos al carrito. Adminístralos desde tu Panel de Proveedor.',
+          `own-product-${product.id}`
+        );
+        return;
+      }
       this.toastState.warning(
         'Stock máximo alcanzado',
         result.reason === 'OUT_OF_STOCK'

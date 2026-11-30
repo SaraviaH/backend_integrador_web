@@ -126,7 +126,7 @@ import { CurrencySymbolPipe } from '../../../shared/pipes/currency-symbol.pipe';
             <button
               type="button"
               (click)="emitQuantity(quantity - 1)"
-              [disabled]="quantity <= 1 || product.stockDisponible === 0"
+              [disabled]="isOwnProduct || quantity <= 1 || product.stockDisponible === 0"
               class="w-10 h-10 rounded-lg bg-white dark:bg-[#0F3043] hover:bg-[#E1F2FA] dark:hover:bg-[#1D4960] text-[#04202E] dark:text-[#F2F9FC] border border-[#CFE4EE]/70 dark:border-[#1D4960] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center font-bold text-base transition-colors"
               aria-label="Disminuir cantidad"
             >
@@ -139,14 +139,14 @@ import { CurrencySymbolPipe } from '../../../shared/pipes/currency-symbol.pipe';
               (ngModelChange)="emitQuantity($event)"
               [min]="1"
               [max]="product.stockDisponible ?? null"
-              [disabled]="product.stockDisponible === 0"
+              [disabled]="isOwnProduct || product.stockDisponible === 0"
               aria-label="Cantidad a pedir"
-              class="w-16 text-center text-base font-bold font-mono text-[#04202E] dark:text-[#F2F9FC] bg-transparent outline-none"
+              class="w-16 text-center text-base font-bold font-mono text-[#04202E] dark:text-[#F2F9FC] bg-transparent outline-none disabled:opacity-50"
             />
             <button
               type="button"
               (click)="emitQuantity(quantity + 1)"
-              [disabled]="product.stockDisponible === 0 || (product.stockDisponible != null && quantity >= product.stockDisponible)"
+              [disabled]="isOwnProduct || product.stockDisponible === 0 || (product.stockDisponible != null && quantity >= product.stockDisponible)"
               class="w-10 h-10 rounded-lg bg-white dark:bg-[#0F3043] hover:bg-[#E1F2FA] dark:hover:bg-[#1D4960] text-[#04202E] dark:text-[#F2F9FC] border border-[#CFE4EE]/70 dark:border-[#1D4960] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center font-bold text-base transition-colors"
               aria-label="Aumentar cantidad"
             >
@@ -200,37 +200,50 @@ import { CurrencySymbolPipe } from '../../../shared/pipes/currency-symbol.pipe';
         </div>
 
         <div class="flex flex-col gap-2.5">
-          <button
-            type="button"
-            (click)="addToCart.emit()"
-            [disabled]="product.stockDisponible === 0 || isAdding"
-            appBubbleButton
-            data-testid="add-to-order-btn"
-            class="w-full py-3.5 px-5 rounded-xl disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-md"
-            [ngClass]="justAdded
-              ? 'bg-emerald-600 hover:bg-emerald-700'
-              : (product.stockDisponible === 0
-                ? 'bg-slate-400 dark:bg-[#1D4960] text-slate-100 dark:text-[#B8DFEF]'
-                : 'bg-[#1786B4] hover:bg-[#0F5E83]')"
-          >
-            @if (isAdding) {
-              <svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-              </svg>
-              <span>Agregando a la orden...</span>
-            } @else if (justAdded) {
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-              </svg>
-              <span>¡Agregado a la orden!</span>
-            } @else {
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-              </svg>
-              <span>{{ product.stockDisponible === 0 ? 'Producto Agotado' : 'Agregar ' + quantity + ' un. a la Orden' }}</span>
-            }
-          </button>
+          @if (isOwnProduct) {
+            <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-xs leading-relaxed" data-testid="own-product-notice">
+              <strong class="font-bold block mb-0.5">Este producto pertenece a tu catálogo</strong>
+              Como proveedor no puedes agregar ni comprar tus propias publicaciones. Puedes gestionarlo desde tu panel.
+            </div>
+            <a
+              [routerLink]="['/panel/products', product.id]"
+              class="w-full py-3.5 px-5 rounded-xl bg-[#0F5E83] hover:bg-[#0A3C55] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-md"
+            >
+              <span>Administrar en Mi Panel</span>
+            </a>
+          } @else {
+            <button
+              type="button"
+              (click)="addToCart.emit()"
+              [disabled]="product.stockDisponible === 0 || isAdding"
+              appBubbleButton
+              data-testid="add-to-order-btn"
+              class="w-full py-3.5 px-5 rounded-xl disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors shadow-md"
+              [ngClass]="justAdded
+                ? 'bg-emerald-600 hover:bg-emerald-700'
+                : (product.stockDisponible === 0
+                  ? 'bg-slate-400 dark:bg-[#1D4960] text-slate-100 dark:text-[#B8DFEF]'
+                  : 'bg-[#1786B4] hover:bg-[#0F5E83]')"
+            >
+              @if (isAdding) {
+                <svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+                <span>Agregando a la orden...</span>
+              } @else if (justAdded) {
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>¡Agregado a la orden!</span>
+              } @else {
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                </svg>
+                <span>{{ product.stockDisponible === 0 ? 'Producto Agotado' : 'Agregar ' + quantity + ' un. a la Orden' }}</span>
+              }
+            </button>
+          }
 
           <a
             routerLink="/catalog"
@@ -252,6 +265,7 @@ export class ProductPurchasePanelComponent {
   @Input({ required: true }) public totalWithIgv = 0;
   @Input() public isAdding = false;
   @Input() public justAdded = false;
+  @Input() public isOwnProduct = false;
 
   @Output() public readonly quantityChange = new EventEmitter<number>();
   @Output() public readonly addToCart = new EventEmitter<void>();

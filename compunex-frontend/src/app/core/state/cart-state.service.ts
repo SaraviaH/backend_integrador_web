@@ -1,11 +1,12 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, inject, effect } from '@angular/core';
 import { CartItem, ProviderCartGroup } from '../models/order.model';
 import { ProductCard, ProductDetail } from '../models/catalog.model';
+import { AuthStateService } from './auth-state.service';
 
 export interface AddCartItemResult {
   added: boolean;
   addedQty: number;
-  reason?: 'OUT_OF_STOCK' | 'MAX_STOCK';
+  reason?: 'OUT_OF_STOCK' | 'MAX_STOCK' | 'OWN_PRODUCT';
 }
 
 const CART_KEY = 'compunex_b2b_cart';
@@ -15,7 +16,21 @@ const IGV_RATE = 0.18;
   providedIn: 'root'
 })
 export class CartStateService {
+  private readonly authState = inject(AuthStateService);
   private readonly _items = signal<CartItem[]>(this.getStoredItems());
+
+  constructor() {
+    // Si el usuario inicia sesión como proveedor, retira automáticamente sus propios productos del carrito
+    effect(() => {
+      const myProviderId = this.authState.currentProviderId();
+      if (myProviderId == null) return;
+      const current = this._items();
+      const filtered = current.filter(it => Number(it.proveedorId) !== myProviderId);
+      if (filtered.length !== current.length) {
+        this.updateState(filtered);
+      }
+    });
+  }
 
   public readonly items = this._items.asReadonly();
 
@@ -87,6 +102,10 @@ export class CartStateService {
   });
 
   public addItem(product: ProductCard | ProductDetail, cantidad: number = 1): AddCartItemResult {
+    if (this.authState.isOwnProduct(product.proveedorId)) {
+      return { added: false, addedQty: 0, reason: 'OWN_PRODUCT' };
+    }
+
     const requested = Math.max(1, Math.floor(Number(cantidad) || 1));
     if (product.stockDisponible === 0) {
       return { added: false, addedQty: 0, reason: 'OUT_OF_STOCK' };

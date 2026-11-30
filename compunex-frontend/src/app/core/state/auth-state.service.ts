@@ -25,6 +25,18 @@ export class AuthStateService {
   public readonly isProveedor = computed(() => this.userRole() === 'ROLE_PROVEEDOR');
   public readonly isAdmin = computed(() => this.userRole() === 'ROLE_ADMIN');
   public readonly canAccessPanel = computed(() => this.isProveedor());
+  public readonly currentProviderId = computed<number | null>(() => {
+    const id = this._currentUser()?.proveedorId;
+    return id != null && Number.isFinite(Number(id)) ? Number(id) : null;
+  });
+
+  public isOwnProduct(proveedorId?: number | null): boolean {
+    if (!this.isProveedor() || proveedorId == null) {
+      return false;
+    }
+    const myProviderId = this.currentProviderId();
+    return myProviderId != null && Number(proveedorId) === myProviderId;
+  }
 
   public setAuth(auth: AuthResponse, remember: boolean = true): void {
     this.rememberSession = remember;
@@ -51,8 +63,9 @@ export class AuthStateService {
         rol: normalizeUserRole(usuario.rol),
         tienePerfilProveedor: usuario.tienePerfilProveedor ?? normalizeUserRole(usuario.rol) === 'ROLE_PROVEEDOR'
       };
-      if (usuario.correo && (usuario.ruc || usuario.razonSocial)) {
+      if (usuario.correo && (usuario.ruc || usuario.razonSocial || usuario.proveedorId != null)) {
         this.saveCompanyMeta(usuario.correo, {
+          proveedorId: usuario.proveedorId,
           ruc: usuario.ruc,
           razonSocial: usuario.razonSocial,
           nombreComercial: usuario.nombreComercial,
@@ -92,8 +105,9 @@ export class AuthStateService {
       tienePerfilProveedor: usuario.tienePerfilProveedor ?? normalizeUserRole(usuario.rol) === 'ROLE_PROVEEDOR'
     };
     this._currentUser.set(normalized);
-    if (normalized.correo && (normalized.ruc || normalized.razonSocial)) {
+    if (normalized.correo && (normalized.ruc || normalized.razonSocial || normalized.proveedorId != null)) {
       this.saveCompanyMeta(normalized.correo, {
+        proveedorId: normalized.proveedorId,
         ruc: normalized.ruc,
         razonSocial: normalized.razonSocial,
         nombreComercial: normalized.nombreComercial,

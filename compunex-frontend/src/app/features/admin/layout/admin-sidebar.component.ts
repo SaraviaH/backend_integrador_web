@@ -72,7 +72,7 @@ interface AdminNavGroup {
               <img
                 src="/images/compunex-icon.png"
                 alt="COMPUNEX"
-                class="h-8 w-8 rounded-lg bg-white/10 p-1 object-contain ring-1 ring-white/15 group-hover:scale-105 transition-transform"
+                class="h-8 w-8 rounded-lg object-cover ring-1 ring-white/20 shadow-xs group-hover:scale-105 transition-transform"
               />
               <div class="leading-tight">
                 <span class="block text-sm font-black tracking-tight text-white">COMPUNEX</span>

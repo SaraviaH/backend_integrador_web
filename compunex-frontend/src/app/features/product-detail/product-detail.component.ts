@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { CatalogApiService } from '../../core/services/catalog-api.service';
+import { AuthStateService } from '../../core/state/auth-state.service';
 import { CartStateService } from '../../core/state/cart-state.service';
 import { ToastStateService } from '../../core/state/toast-state.service';
 import { ActionTracker } from '../../core/state/action-state.util';
@@ -218,16 +219,25 @@ import { ProductCardComponent } from '../../shared/components/product-card/produ
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  (click)="isContactModalOpen.set(true)"
-                  class="px-4 py-2.5 rounded-xl border border-[#1786B4] dark:border-[#4FB3DA] text-[#1786B4] dark:text-[#4FB3DA] hover:bg-[#E1F2FA]/60 dark:hover:bg-[#1786B4]/20 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shrink-0"
-                >
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                  </svg>
-                  Contactar Proveedor
-                </button>
+                @if (isOwnProduct()) {
+                  <a
+                    [routerLink]="['/panel/products', p.id]"
+                    class="px-4 py-2.5 rounded-xl border border-[#1786B4] dark:border-[#4FB3DA] text-[#1786B4] dark:text-[#4FB3DA] hover:bg-[#E1F2FA]/60 dark:hover:bg-[#1786B4]/20 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shrink-0"
+                  >
+                    Gestionar mi publicación
+                  </a>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="isContactModalOpen.set(true)"
+                    class="px-4 py-2.5 rounded-xl border border-[#1786B4] dark:border-[#4FB3DA] text-[#1786B4] dark:text-[#4FB3DA] hover:bg-[#E1F2FA]/60 dark:hover:bg-[#1786B4]/20 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shrink-0"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                    </svg>
+                    Contactar Proveedor
+                  </button>
+                }
               </div>
 
               <!-- PROCESO DE COMPRA MAYORISTA B2B EN DOS PANELES -->
@@ -240,6 +250,7 @@ import { ProductCardComponent } from '../../shared/components/product-card/produ
                 [totalWithIgv]="calculatedTotal()"
                 [isAdding]="cartAction.isLoading('add-main')"
                 [justAdded]="cartAction.isSuccess('add-main')"
+                [isOwnProduct]="isOwnProduct()"
                 (quantityChange)="setQuantity($event)"
                 (addToCart)="addToCart()"
               />
@@ -387,6 +398,7 @@ import { ProductCardComponent } from '../../shared/components/product-card/produ
 export class ProductDetailComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly catalogApi = inject(CatalogApiService);
+  private readonly authState = inject(AuthStateService);
   private readonly cartState = inject(CartStateService);
   private readonly toastState = inject(ToastStateService);
 
@@ -399,6 +411,10 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   public readonly activeTab = signal<'specs' | 'desc' | 'warranty'>('specs');
   public readonly isContactModalOpen = signal<boolean>(false);
   public readonly quantity = signal<number>(1);
+
+  public readonly isOwnProduct = computed(() =>
+    this.authState.isOwnProduct(this.product()?.proveedorId)
+  );
 
   public readonly currentUnitPrice = computed(() => this.product()?.precioUnitario ?? 0);
 
@@ -462,7 +478,11 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   private loadRelatedProducts(currentId: number): void {
     this.catalogApi.getFeaturedProducts().subscribe({
       next: (items) => {
-        this.relatedProducts.set((items || []).filter(item => item.id !== currentId).slice(0, 4));
+        this.relatedProducts.set(
+          (items || [])
+            .filter(item => item.id !== currentId && !this.authState.isOwnProduct(item.proveedorId))
+            .slice(0, 4)
+        );
       },
       error: () => {
         this.relatedProducts.set([]);
@@ -500,14 +520,24 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
   public addToCart(): void {
     const p = this.product();
     if (!p || p.stockDisponible === 0 || this.cartAction.isSuccess('add-main')) return;
+    if (this.isOwnProduct()) {
+      this.toastState.warning(
+        'Producto propio',
+        'No puedes agregar tus propios productos al carrito. Adminístralos desde tu Panel de Proveedor.',
+        `detail-own-${p.id}`
+      );
+      return;
+    }
     if (!this.cartAction.start('add-main')) return;
 
     const result = this.cartState.addItem(p, this.quantity());
     if (!result.added) {
       this.cartAction.fail('add-main');
       this.toastState.warning(
-        'Stock máximo alcanzado',
-        `Ya agregaste la cantidad máxima disponible de "${p.nombre}" en tu carrito.`,
+        result.reason === 'OWN_PRODUCT' ? 'Producto propio' : 'Stock máximo alcanzado',
+        result.reason === 'OWN_PRODUCT'
+          ? 'No puedes agregar tus propios productos al carrito.'
+          : `Ya agregaste la cantidad máxima disponible de "${p.nombre}" en tu carrito.`,
         `detail-stock-${p.id}`
       );
       return;
@@ -525,8 +555,10 @@ export class ProductDetailComponent implements OnInit, OnDestroy {
     const result = this.cartState.addItem(item, 1);
     if (!result.added) {
       this.toastState.warning(
-        'Stock máximo alcanzado',
-        `Ya agregaste la cantidad máxima disponible de "${item.nombre}" en tu carrito.`,
+        result.reason === 'OWN_PRODUCT' ? 'Producto propio' : 'Stock máximo alcanzado',
+        result.reason === 'OWN_PRODUCT'
+          ? 'No puedes agregar tus propios productos al carrito.'
+          : `Ya agregaste la cantidad máxima disponible de "${item.nombre}" en tu carrito.`,
         `related-stock-${item.id}`
       );
       return;
