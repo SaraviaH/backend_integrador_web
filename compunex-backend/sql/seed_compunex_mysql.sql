@@ -6,7 +6,7 @@
 -- (Admin por defecto de DataInitializer: admin@compunex.com / AdminPassword2026!)
 -- ============================================================================
 
-USE compunex_b2b;
+USE main;
 SET NAMES utf8mb4;
 
 DROP PROCEDURE IF EXISTS sp_seed_compunex_b2b;
