@@ -1,4 +1,4 @@
-# README Maestro de Pantallas — Módulo Administrador (`13 Pantallas`)
+# README Maestro de Pantallas — Módulo Administrador (`15 Pantallas / 3 Dashboards`)
 
 > **Fase:** 02. Diseño (Frontend y Atomic Design)  
 > **Ruta raíz:** `/admin` (protegida por `roleGuard(['ROLE_ADMIN'])`)  
@@ -6,23 +6,25 @@
 
 ---
 
-## 1. Inventario Completo de Pantallas del Administrador (`13`)
+## 1. Inventario Completo de Pantallas del Administrador (`15`)
 
 | # | Código | Ruta Angular | Pantalla | Estado |
 | :---: | :---: | :--- | :--- | :---: |
-| **1** | `P-ADM-01` | `/admin/dashboard` | **Dashboard y Gráficas** | ✅ Implementada *(con mejoras diseñadas)* |
-| **2** | `P-ADM-02` | `/admin/reports` | **Centro de Reportes** | ✅ Implementada *(con mejoras diseñadas)* |
-| **3** | `P-ADM-03` | `/admin/subscriptions` | **Suscripciones SaaS (Simulado)** | 🔧 Implementada *(solo simulación comercial SUNAT/GRE + filtros; no integración real)* |
-| **4** | `P-ADM-04` | `/admin/products` | **Moderar Productos** | 🔧 Implementada *(agregar proveedor + motivo)* |
-| **5** | `P-ADM-05` | `/admin/providers` | **Directorio de Proveedores** | 🔧 Implementada *(corregir conteo + filtros)* |
-| **6** | `P-ADM-06` | `/admin/users` | **Gestión de Usuarios** | 🔴 Implementada *(corregir enum `BLOQUEADO`)* |
-| **7** | `P-ADM-07` | `/admin/orders` | **Órdenes Globales** | 🔧 Implementada *(filtros + enlace a detalle)* |
-| **8** | `P-ADM-08` | `/admin/orders/:id` | **Detalle de Orden y Split Order** | 🆕 Diseñada (Nueva) |
-| **9** | `P-ADM-09` | `/admin/providers/:id` | **Ficha Corporativa de Proveedor** | 🆕 Diseñada (Nueva) |
-| **10** | `P-ADM-10` | `/admin/categories` | **Categorías y Subcategorías** | 🆕 Diseñada (Nueva) |
-| **11** | `P-ADM-11` | `/admin/audit` | **Bitácora de Auditoría y Seguridad** | 🆕 Diseñada (Nueva) |
-| **12** | `P-ADM-12` | `/admin/settings` | **Configuración Comercial de Plataforma** | 🆕 Diseñada (Nueva) |
-| **13** | `P-ADM-13` | `/admin/provider-applications` | **Aprobación de Nuevos Proveedores** | 🆕 Diseñada (Nueva) |
+| **1** | `P-ADM-01A` | `/admin/dashboard` | **Dashboard Ejecutivo y Viabilidad** *(KPIs 1–6)* | ✅ Implementada *(ampliar con recompra y tendencia)* |
+| **2** | `P-ADM-01B` | `/admin/dashboard/commercial` | **Dashboard Comercial, *Split Order* y Oferta** *(KPIs 7–10, 16–20)* | 🆕 Diseñada (Nuevo Dashboard) |
+| **3** | `P-ADM-01C` | `/admin/dashboard/logistics` | **Dashboard Logístico y Cumplimiento SLA** *(KPIs 11–15)* | 🆕 Diseñada (Nuevo Dashboard) |
+| **4** | `P-ADM-02` | `/admin/reports` | **Centro de Reportes** | ✅ Implementada *(con mejoras diseñadas)* |
+| **5** | `P-ADM-03` | `/admin/subscriptions` | **Suscripciones SaaS (Simulado)** | 🔧 Implementada *(solo simulación comercial SUNAT/GRE + filtros; no integración real)* |
+| **6** | `P-ADM-04` | `/admin/products` | **Moderar Productos** | 🔧 Implementada *(agregar proveedor + motivo)* |
+| **7** | `P-ADM-05` | `/admin/providers` | **Directorio de Proveedores** | 🔧 Implementada *(corregir conteo + filtros)* |
+| **8** | `P-ADM-06` | `/admin/users` | **Gestión de Usuarios** | 🔴 Implementada *(corregir enum `BLOQUEADO`)* |
+| **9** | `P-ADM-07` | `/admin/orders` | **Órdenes Globales** | 🔧 Implementada *(filtros + enlace a detalle)* |
+| **10** | `P-ADM-08` | `/admin/orders/:id` | **Detalle de Orden y Split Order** | 🆕 Diseñada (Nueva) |
+| **11** | `P-ADM-09` | `/admin/providers/:id` | **Ficha Corporativa de Proveedor** | 🆕 Diseñada (Nueva) |
+| **12** | `P-ADM-10` | `/admin/categories` | **Categorías y Subcategorías** | 🆕 Diseñada (Nueva) |
+| **13** | `P-ADM-11` | `/admin/audit` | **Bitácora de Auditoría y Seguridad** | 🆕 Diseñada (Nueva) |
+| **14** | `P-ADM-12` | `/admin/settings` | **Configuración Comercial de Plataforma** | 🆕 Diseñada (Nueva) |
+| **15** | `P-ADM-13` | `/admin/provider-applications` | **Aprobación de Nuevos Proveedores** | 🆕 Diseñada (Nueva) |
 
 ---
 
@@ -61,11 +63,26 @@
 
 ## 3. Especificación Pantalla por Pantalla (`P-ADM-01` a `P-ADM-12`)
 
-### `P-ADM-01` · Dashboard y Gráficas (`/admin/dashboard`)
+### `P-ADM-01A` · Dashboard Ejecutivo y Viabilidad (`/admin/dashboard`)
 * **APIs:** `GET /api/v1/admin/dashboard`, `GET /api/v1/admin/reports/executive.csv`.
-* **Contenido:** Hero ejecutivo · 4 KPI Cards (GMV + MoM, Órdenes/Ticket, SLA Despacho/Entrega, Ingresos Plataforma) · Gráfica SVG Mensual (toggle `GMV & Órdenes` / `Despacho SLA`) · Donut SVG + barras por categoría · Tabla Top Proveedores · Tarjetas de Estado Logístico, Métodos de Pago y Salud de Catálogo.
-* **Puede hacer:** Actualizar KPIs, alternar métricas en gráficas, descargar CSV rápido, navegar al detalle de módulos.
+* **KPIs cubiertos (1–6):** GMV Total y Mensual (S/), Crecimiento MoM (%), Cantidad de Compras (Totales/Pagadas), Ticket Promedio B2B (AOV), **Tasa de Recompra / Retención de Compradores (%)** y Proyección de Ingresos Plataforma (`Comisión 3.5% + MRR SaaS simulado`).
+* **Widgets:** Tabs de navegación rápida entre los 3 Dashboards (`Ejecutivo`, `Comercial & Split Order`, `Logística & SLA`) · 4+2 KPI Cards · Gráfica SVG de Evolución Mensual (6 meses) · Top Proveedores · Resumen de Catálogo y Comunidad.
+* **Puede hacer:** Actualizar KPIs, alternar periodos/vistas de gráficas, descargar CSV ejecutivo y saltar a los otros dashboards.
 * **No puede hacer:** Editar métricas manualmente ni alterar cifras históricas.
+
+### `P-ADM-01B` · Dashboard Comercial, *Split Order* y Salud de Oferta (`/admin/dashboard/commercial`) *(🆕 Nuevo)*
+* **APIs:** `GET /api/v1/admin/dashboard/commercial`.
+* **KPIs cubiertos (7–10, 16–20):** Índice Multi-Proveedor (`subórdenes/orden` y `% compras ≥ 2 proveedores`), Tasa de Éxito de Pago vs Cancelación (%), Preferencia de Métodos de Pago (%), Volumen de Comprobantes e IGV Recaudado, **Concentración de Ventas (Top 1 / Top 3 %)** con alerta de riesgo si `Top 1 > 80%`, Tasa de Activación de Proveedores (%), Rotación de Catálogo (%), Calidad/Moderación (%) y Tasa de Aprobación de Nuevos Proveedores (%).
+* **Widgets:** Tarjetas de eficacia *Split Order* · Donut SVG de Categorías Líderes · Gráfica de barras de Métodos de Pago · Indicador semáforo de Concentración de Proveedores · Tabla de rotación por categoría.
+* **Puede hacer:** Analizar viabilidad de la propuesta multi-proveedor, detectar concentración de oferta y auditar rotación de categorías.
+* **No puede hacer:** Modificar transacciones ni alterar porcentajes calculados.
+
+### `P-ADM-01C` · Dashboard Logístico y Cumplimiento SLA (`/admin/dashboard/logistics`) *(🆕 Nuevo)*
+* **APIs:** `GET /api/v1/admin/dashboard/logistics`.
+* **KPIs cubiertos (11–15):** Tiempo Promedio de Despacho (Lead Time en horas), Tasa de Entrega Exitosa (%), **Cumplimiento SLA `< 24h` (%)**, Alertas de Cuello de Botella (subórdenes en `PENDIENTE_DESPACHO`/`EN_PREPARACION` con `> 24h` y `> 48h`) y Ranking de Desempeño Logístico por Proveedor.
+* **Widgets:** 4 KPI Cards SLA · Gráfica de tendencia mensual de horas de despacho · Embudo visual de estados de subórdenes · Tabla de **Subórdenes Retrasadas** con enlace directo a `/admin/orders/:id` · Tabla comparativa de velocidad por proveedor.
+* **Puede hacer:** Identificar proveedores lentos y cuellos de botella operativos en tiempo real.
+* **No puede hacer:** Despachar ni cambiar el estado de una suborden (acción exclusiva del proveedor).
 
 ### `P-ADM-02` · Centro de Reportes (`/admin/reports`)
 * **APIs:** `GET /api/v1/admin/dashboard`, `GET /api/v1/admin/reports/{executive|orders|subscriptions|audit}.csv`.

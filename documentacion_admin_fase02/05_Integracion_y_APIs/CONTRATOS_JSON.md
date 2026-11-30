@@ -1,15 +1,96 @@
-# Contratos JSON Oficiales — Módulo Administrador (`13 Pantallas / 25 Endpoints`)
+# Contratos JSON Oficiales — Módulo Administrador (`15 Pantallas / 27 Endpoints`)
 
-> **Versión del Contrato:** `1.3.0-admin` (Fase 02 — Diseño congelado antes de implementar en `edisonDev`)  
+> **Versión del Contrato:** `1.4.0-admin` (Fase 02 — Diseño congelado con 3 Dashboards y 20 KPIs antes de implementar en `edisonDev`)  
 > **Base URL:** `/api/v1/admin`  
 > **Autenticación:** `Authorization: Bearer <JWT>` con `rol = ADMIN`.  
 > **Nota (`P-ADM-03`):** El apartado de Suscripciones SaaS SUNAT es **estrictamente simulado** (no se implementa integración real con SUNAT ni pasarela bancaria recurrente).
 
 ---
 
-## 1. Dashboard Ejecutivo (`P-ADM-01`)
+## 1. Dashboards de Viabilidad y Eficacia (`P-ADM-01A`, `P-ADM-01B`, `P-ADM-01C`)
 
-### `GET /api/v1/admin/dashboard` *(Vigente)*
+### `GET /api/v1/admin/dashboard` *(Vigente + `tasaRecompraPorcentaje` — `P-ADM-01A`)*
+Incluye todos los campos vigentes más:
+```json
+{
+  "compradoresUnicos": 3,
+  "compradoresRecurrentes": 3,
+  "tasaRecompraPorcentaje": 100.0
+}
+```
+
+### `GET /api/v1/admin/dashboard/commercial` *(🆕 Nuevo — `P-ADM-01B`)*
+```json
+{
+  "indiceSubordenesPorOrden": 1.25,
+  "ordenesMultiProveedorCount": 8,
+  "ordenesMultiProveedorPorcentaje": 34.8,
+  "tasaExitoPagoPorcentaje": 88.0,
+  "tasaCancelacionPorcentaje": 8.0,
+  "comprobantesEmitidosTotal": 28,
+  "igvTotalRecaudado": 9223.70,
+  "concentracionTop1Porcentaje": 99.6,
+  "concentracionTop3Porcentaje": 100.0,
+  "alertaConcentracionAlta": true,
+  "tasaActivacionProveedoresPorcentaje": 66.7,
+  "rotacionCatalogoPorcentaje": 18.6,
+  "tasaModeracionOcultosPorcentaje": 0.0,
+  "tasaAprobacionProveedoresPorcentaje": 80.0,
+  "tiempoPromedioAprobacionHoras": 14.5,
+  "distribucionMetodosPago": [
+    { "metodo": "TRANSFERENCIA_B2B", "ordenes": 11, "porcentaje": 44.0, "montoTotal": 26450.00 }
+  ],
+  "ventasPorCategoria": [
+    { "categoria": "Tarjetas Gráficas (GPU)", "unidadesVendidas": 19, "ordenesCount": 5, "montoTotal": 13275.00, "porcentajeParticipacion": 26.6 }
+  ]
+}
+```
+
+### `GET /api/v1/admin/dashboard/logistics` *(🆕 Nuevo — `P-ADM-01C`)*
+```json
+{
+  "tiempoPromedioDespachoHoras": 27.8,
+  "tasaEntregaExitosaPorcentaje": 71.4,
+  "cumplimientoSla24hPorcentaje": 58.3,
+  "subordenesRetrasadas24h": 4,
+  "subordenesRetrasadas48h": 1,
+  "embudoEstados": {
+    "PENDIENTE_DESPACHO": 5,
+    "EN_PREPARACION": 1,
+    "DESPACHADO": 2,
+    "ENTREGADO": 20,
+    "CANCELADO": 2
+  },
+  "evolucionDespachoMensual": [
+    { "periodo": "2026-06", "etiqueta": "Jun 26", "horasPromedio": 32.5, "sla24hPorcentaje": 20.0 }
+  ],
+  "rankingLogisticoProveedores": [
+    {
+      "proveedorId": 1,
+      "razonSocial": "TechNova Mayorista S.A.C.",
+      "subordenesTotales": 23,
+      "subordenesEntregadas": 18,
+      "tasaEntregaPorcentaje": 78.3,
+      "horasDespachoPromedio": 24.5,
+      "pendientesActuales": 3
+    }
+  ],
+  "alertasCuelloBotella": [
+    {
+      "subordenId": 14,
+      "ordenId": 7,
+      "codigoOrden": "PED-2026-000007",
+      "proveedorNombre": "AndroCorp Distribuidora S.A.C.",
+      "estado": "PENDIENTE_DESPACHO",
+      "horasTranscurridas": 36.2
+    }
+  ]
+}
+```
+
+---
+
+## 1B. Payload Base Completo de `GET /api/v1/admin/dashboard` *(Referencia Vigente)*
 ```json
 {
   "gmvTotal": 60466.40,

@@ -1,4 +1,4 @@
-# 05. Integración e Interfaces — Mapa Completo de APIs del Administrador (`25 Endpoints`)
+# 05. Integración e Interfaces — Mapa Completo de APIs del Administrador (`27 Endpoints`)
 
 > **Fase:** 02. Diseño (Solo Diseño y Contratos JSON)  
 > **Base URL:** `http://localhost:8080/api/v1/admin`  
@@ -7,7 +7,7 @@
 
 ---
 
-## 1. Inventario Completo de Endpoints (`13 Vigentes/Modificados` + `12 Nuevos`)
+## 1. Inventario Completo de Endpoints (`13 Vigentes/Modificados` + `14 Nuevos`)
 
 ### A. Endpoints Existentes y Modificaciones Requeridas (`13`)
 
@@ -43,6 +43,8 @@
 | 23 | 🆕 Nuevo | `GET /api/v1/admin/provider-applications` | `P-ADM-13` | Listar solicitudes de incorporación de nuevos proveedores filtrables por estado (`PENDIENTE`, `APROBADA`, `RECHAZADA`). |
 | 24 | 🆕 Nuevo | `PATCH /api/v1/admin/provider-applications/{id}/approve` | `P-ADM-13` | Aprobar solicitud: habilita/verifica `PerfilProveedor` y asigna `ROLE_PROVEEDOR`. |
 | 25 | 🆕 Nuevo | `PATCH /api/v1/admin/provider-applications/{id}/reject` | `P-ADM-13` | Rechazar solicitud registrando motivo obligatorio (`motivoRechazo`). |
+| 26 | 🆕 Nuevo | `GET /api/v1/admin/dashboard/commercial` | `P-ADM-01B` | Analítica comercial: índice multi-proveedor, conversión, concentración Top 1/3, activación, rotación y aprobación de proveedores. |
+| 27 | 🆕 Nuevo | `GET /api/v1/admin/dashboard/logistics` | `P-ADM-01C` | Analítica logística: SLA `<24h`, embudo de subórdenes, ranking de velocidad por proveedor y alertas de cuello de botella (`>24h/48h`). |
 
 ---
 
