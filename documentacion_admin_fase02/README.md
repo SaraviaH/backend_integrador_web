@@ -29,6 +29,7 @@
 | [`03_Base_de_Datos/VERIFICACION_TABLAS_Y_KPIS.md`](03_Base_de_Datos/VERIFICACION_TABLAS_Y_KPIS.md) | **Auditoría real de MySQL 8.0:** 11 tablas existentes verificadas, DDL de las 3 tablas faltantes (`solicitudes_proveedor`, `registros_auditoria`, `configuracion_plataforma`) y fórmula exacta de los **20 KPIs**. |
 | [`05_Integracion_y_APIs/README.md`](05_Integracion_y_APIs/README.md) | Resumen de los **27 endpoints del Administrador**: vigentes, modificaciones y nuevos endpoints (incluyendo los 3 Dashboards). |
 | [`05_Integracion_y_APIs/CONTRATOS_JSON.md`](05_Integracion_y_APIs/CONTRATOS_JSON.md) | **Contratos JSON congelados** (Request/Response exactos, validaciones, reglas de negocio y catálogo de errores). |
+| [`AUDITORIA_COHERENCIA_Y_NO_RUPTURA.md`](AUDITORIA_COHERENCIA_Y_NO_RUPTURA.md) | **Quality Gate Fase 02 → Fase 03:** trazabilidad 100%, validación de 6 flujos críticos sin rupturas, alerta de archivos vacíos y orden seguro de implementación. |
 
 ---
 
