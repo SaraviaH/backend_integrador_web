@@ -61,7 +61,7 @@ import { ThemeToggleComponent } from '../../../shared/components/theme-toggle/th
         </header>
 
         <!-- Contenido de vistas -->
-        <main class="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <main class="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-16">
           <div class="max-w-[1440px] mx-auto">
             <router-outlet></router-outlet>
           </div>

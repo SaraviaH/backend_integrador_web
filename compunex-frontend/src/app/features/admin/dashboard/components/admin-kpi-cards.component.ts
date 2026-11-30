@@ -12,8 +12,8 @@ import { AdminDashboardMetrics } from '../../../../core/services/admin-api.servi
       <article class="bg-white dark:bg-[#0F3043] rounded-2xl border border-[#CFE4EE] dark:border-[#1D4960] p-5 sm:p-6 min-h-[148px] shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-3">
         <div>
           <div class="flex items-center justify-between gap-2">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-[#527588] dark:text-[#B8DFEF]">
-              GMV Plataforma (S/)
+            <p class="text-[11px] font-bold uppercase tracking-wider text-[#527588] dark:text-[#B8DFEF] whitespace-nowrap">
+              GMV Plataforma
             </p>
             <span
               [class]="metrics.crecimientoMensualPorcentaje >= 0
@@ -29,8 +29,7 @@ import { AdminDashboardMetrics } from '../../../../core/services/admin-api.servi
           </p>
         </div>
         <p class="text-xs text-[#527588] dark:text-[#B8DFEF]">
-          IGV recaudado SUNAT:
-          <strong class="font-mono text-[#04202E] dark:text-white">S/ {{ metrics.igvTotalRecaudado | number:'1.2-2' }}</strong>
+          IGV recaudado SUNAT: <strong class="font-mono text-[#04202E] dark:text-white whitespace-nowrap">S/ {{ metrics.igvTotalRecaudado | number:'1.2-2' }}</strong>
         </p>
       </article>
 
@@ -73,9 +72,7 @@ import { AdminDashboardMetrics } from '../../../../core/services/admin-api.servi
           </span>
         </div>
         <p class="text-xs text-[#527588] dark:text-[#B8DFEF]">
-          Entrega completada:
-          <strong class="font-mono text-[#04202E] dark:text-white">{{ metrics.tasaEntregaPorcentaje | number:'1.1-1' }}%</strong>
-          ({{ metrics.totalSubordenes }} subórdenes)
+          Entrega completada: <strong class="font-mono text-[#04202E] dark:text-white">{{ metrics.tasaEntregaPorcentaje | number:'1.1-1' }}%</strong>&#32;<span class="whitespace-nowrap">({{ metrics.totalSubordenes }} subórdenes)</span>
         </p>
       </article>
 
@@ -97,8 +94,7 @@ import { AdminDashboardMetrics } from '../../../../core/services/admin-api.servi
           </span>
         </div>
         <p class="text-xs text-[#527588] dark:text-[#B8DFEF]">
-          MRR <strong class="font-mono text-[#04202E] dark:text-white">S/ {{ metrics.mrrSuscripciones | number:'1.0-0' }}</strong>
-          · Com. 3.5% <strong class="font-mono text-[#04202E] dark:text-white">S/ {{ metrics.comisionPlataformaEstimada | number:'1.0-0' }}</strong>
+          MRR: <strong class="font-mono text-[#04202E] dark:text-white whitespace-nowrap">S/ {{ metrics.mrrSuscripciones | number:'1.0-0' }}</strong> · Com.: <strong class="font-mono text-[#04202E] dark:text-white whitespace-nowrap">S/ {{ metrics.comisionPlataformaEstimada | number:'1.0-0' }}</strong>
         </p>
       </article>
     </div>
