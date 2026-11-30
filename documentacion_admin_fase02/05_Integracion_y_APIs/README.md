@@ -1,41 +1,50 @@
-# 05. Integración e Interfaces — Resumen de Contratos del Administrador
+# 05. Integración e Interfaces — Mapa Completo de APIs del Administrador (`22 Endpoints`)
 
 > **Fase:** 02. Diseño (Solo Diseño y Contratos JSON)  
 > **Base URL:** `http://localhost:8080/api/v1/admin`  
-> **Autenticación obligatoria:** `Authorization: Bearer <JWT>` con rol `ROLE_ADMIN`.
+> **Seguridad:** `Authorization: Bearer <JWT>` obligatorio con `ROLE_ADMIN`.
 
 ---
 
-## 1. Clasificación de Endpoints del Módulo Administrador
+## 1. Inventario Completo de Endpoints (`13 Vigentes/Modificados` + `9 Nuevos`)
 
-| Estado | Método y Ruta | Acción Requerida en Fase 03 |
-| :---: | :--- | :--- |
-| ✅ Vigente | `GET /api/v1/admin/dashboard` | Sin cambios estructurales. |
-| ✅ Vigente | `GET /api/v1/admin/providers` | Sin cambios. |
-| 🔧 Modificar | `PATCH /api/v1/admin/providers/{id}/verify` | Retornar `totalProductos` real en lugar de `0`. |
-| ✅ Vigente | `GET /api/v1/admin/users` | Sin cambios. |
-| 🔧 Alinear | `PATCH /api/v1/admin/users/{id}/status` | Validar/documentar enum exacto `ACTIVO \| INACTIVO \| BLOQUEADO` y corregir Front-end (`SUSPENDIDO` → `BLOQUEADO`). |
-| ✅ Vigente | `GET /api/v1/admin/orders` | Sin cambios. |
-| 🆕 Nuevo | `GET /api/v1/admin/orders/{ordenId}` | Exponer detalle completo de orden (subórdenes, proveedores, comprobantes e ítems) para el modal de auditoría. |
-| ✅ Vigente | `GET /api/v1/admin/subscriptions` | Sin cambios. |
-| 🔧 Modificar | `POST /api/v1/admin/subscriptions` | Ajustar `PRO_FACTURACION` → `incluyeGuiaRemision: false` y `ENTERPRISE_SUNAT` → `incluyeGuiaRemision: true`. |
-| 🔧 Modificar | `GET /api/v1/admin/products` | Exponer `proveedorRazonSocial` en los ítems de catálogo para moderación administrativa. |
-| 🔧 Modificar | `PATCH /api/v1/admin/products/{id}/status` | Aceptar campo opcional `motivo` en `CambiarEstadoProductoDTO` para registrarlo en auditoría. |
-| ✅ Vigente | `GET /api/v1/admin/reports/executive.csv` | Sin cambios. |
-| ✅ Vigente | `GET /api/v1/admin/reports/orders.csv` | Sin cambios. |
-| ✅ Vigente | `GET /api/v1/admin/reports/subscriptions.csv` | Sin cambios. |
-| 🆕 Opcional | `GET /api/v1/admin/audit-logs` | Consultar los últimos eventos registrados en `registros_auditoria`. |
+### A. Endpoints Existentes y Modificaciones Requeridas (`13`)
+
+| # | Estado | Método y Ruta | Pantalla(s) | Cambio Requerido |
+| :---: | :---: | :--- | :--- | :--- |
+| 1 | ✅ Vigente | `GET /api/v1/admin/dashboard` | `P-ADM-01`, `02` | Sin cambios estructurales. |
+| 2 | ✅ Vigente | `GET /api/v1/admin/providers` | `P-ADM-05` | Sin cambios. |
+| 3 | 🔧 Modificar | `PATCH /api/v1/admin/providers/{id}/verify` | `P-ADM-05`, `09` | Retornar `totalProductos` real (`ADM-BUG-02`). |
+| 4 | ✅ Vigente | `GET /api/v1/admin/users` | `P-ADM-06` | Sin cambios. |
+| 5 | 🔧 Alinear | `PATCH /api/v1/admin/users/{id}/status` | `P-ADM-06` | Usar enum exacto `ACTIVO \| INACTIVO \| BLOQUEADO` (`ADM-BUG-01`). |
+| 6 | ✅ Vigente | `GET /api/v1/admin/orders` | `P-ADM-07` | Sin cambios. |
+| 7 | ✅ Vigente | `GET /api/v1/admin/subscriptions` | `P-ADM-03` | Sin cambios. |
+| 8 | 🔧 Modificar | `POST /api/v1/admin/subscriptions` | `P-ADM-03` | `PRO_FACTURACION` → `incluyeGuiaRemision: false` (`ADM-BUG-03`). |
+| 9 | 🔧 Modificar | `GET /api/v1/admin/products` | `P-ADM-04` | Exponer `proveedorRazonSocial` en ítems (`ADM-GAP-01`). |
+| 10 | 🔧 Modificar | `PATCH /api/v1/admin/products/{id}/status` | `P-ADM-04`, `09` | Aceptar `motivo` opcional en request (`ADM-GAP-01`). |
+| 11 | ✅ Vigente | `GET /api/v1/admin/reports/executive.csv` | `P-ADM-01`, `02` | Sin cambios. |
+| 12 | ✅ Vigente | `GET /api/v1/admin/reports/orders.csv` | `P-ADM-02` | Sin cambios. |
+| 13 | ✅ Vigente | `GET /api/v1/admin/reports/subscriptions.csv` | `P-ADM-02` | Sin cambios. |
+
+### B. Nuevos Endpoints Diseñados para las 5 Pantallas Nuevas (`9`)
+
+| # | Estado | Método y Ruta | Pantalla | Propósito |
+| :---: | :---: | :--- | :---: | :--- |
+| 14 | 🆕 Nuevo | `GET /api/v1/admin/orders/{ordenId}` | `P-ADM-08` | Detalle completo de orden, subórdenes, comprobantes e ítems. |
+| 15 | 🆕 Nuevo | `GET /api/v1/admin/providers/{id}` | `P-ADM-09` | Ficha corporativa, KPIs del proveedor, plan SaaS y productos. |
+| 16 | 🆕 Nuevo | `POST /api/v1/admin/categories` | `P-ADM-10` | Crear nueva categoría oficial de hardware y subcategorías. |
+| 17 | 🆕 Nuevo | `PUT /api/v1/admin/categories/{id}` | `P-ADM-10` | Actualizar nombre, icono, descripción y subcategorías. |
+| 18 | 🆕 Nuevo | `PATCH /api/v1/admin/categories/{id}/status` | `P-ADM-10` | Activar o desactivar categoría (`ACTIVA` / `INACTIVA`). |
+| 19 | 🆕 Nuevo | `GET /api/v1/admin/audit-logs` | `P-ADM-11` | Consulta paginada y filtrable de `registros_auditoria`. |
+| 20 | 🆕 Nuevo | `GET /api/v1/admin/reports/audit.csv` | `P-ADM-02`, `11` | Exportación CSV de la bitácora de auditoría. |
+| 21 | 🆕 Nuevo | `GET /api/v1/admin/settings` | `P-ADM-12` | Leer parámetros comerciales globales de la plataforma. |
+| 22 | 🆕 Nuevo | `PUT /api/v1/admin/settings` | `P-ADM-12` | Actualizar parámetros comerciales globales (comisión, IGV, tarifas SaaS). |
 
 ---
 
-## 2. Política de Compatibilidad y Errores
+## 2. Convenciones Generales
 
-* **Convención de nombres:** `camelCase` en todos los DTOs JSON de Spring Boot y modelos TypeScript de Angular (consistente con la API ya desplegada).
-* **Formato de fechas:** ISO-8601 UTC (`Instant`, ej. `"2026-11-30T16:40:00Z"`).
-* **Códigos de error unificados (`GlobalExceptionHandler`):**
-  * `400 Bad Request`: Enum inválido, validación `@Valid` o regla de negocio rechazada (ej. intentar bloquear una cuenta `ADMIN`).
-  * `401 Unauthorized`: Token JWT ausente, malformado o expirado.
-  * `403 Forbidden`: Token válido pero con rol `CLIENTE` o `PROVEEDOR`.
-  * `404 Not Found`: Recurso inexistente (`proveedorId`, `usuarioId`, `ordenId`, `productoId`).
-
-Ver esquemas JSON exactos en [`CONTRATOS_JSON.md`](CONTRATOS_JSON.md).
+* **Formato JSON:** `camelCase` en todos los DTOs Java y modelos TypeScript.
+* **Fechas:** ISO-8601 UTC (`Instant`).
+* **Paginación estándar:** `?page=0&size=12` retornando `{ contenido, pagina, tamano, totalElementos, totalPaginas, esUltima }`.
+* Ver todos los payloads detallados en [`CONTRATOS_JSON.md`](CONTRATOS_JSON.md).

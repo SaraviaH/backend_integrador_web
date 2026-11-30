@@ -1,46 +1,57 @@
-# Correcciones y Mejoras UI/UX Pendientes — Panel Administrador
+# Correcciones y Mejoras UI/UX — Panel Administrador (`12 Pantallas`)
 
-> Inventario técnico de ajustes necesarios sobre `compunex-frontend/src/app/features/admin/` antes del cierre final en `edisonDev`.
-
----
-
-## 1. Correcciones Críticas (Bloqueantes de Funcionalidad)
-
-### C-01 · Botón Bloquear/Activar en `/admin/users` (`ADM-BUG-01`)
-* **Archivo actual:** `features/admin/users/admin-users.component.ts`
-* **Problema:** `toggleStatus()` envía `'SUSPENDIDO'`, pero `EstadoUsuario` en Back-end solo acepta `ACTIVO`, `INACTIVO` y `BLOQUEADO`.
-* **Diseño de solución:**
-  - Cambiar transición a `'BLOQUEADO'` (para deshabilitar acceso) y `'ACTIVO'` (para reactivar).
-  - Mostrar badge diferenciado para `ACTIVO` (verde), `INACTIVO` (ámbar) y `BLOQUEADO` (rojo).
-  - Incluir un modal compacto para capturar `motivo` cuando se bloquea una cuenta (ej. *"Incumplimiento de verificación RUC"*).
-
-### C-02 · Conteo de Productos al Verificar Proveedor (`ADM-BUG-02`)
-* **Archivo afectado:** `AdminPanelService.toggleVerificarProveedor()` (Back-end) y `AdminProvidersComponent` (Front-end).
-* **Problema:** Al pulsar `Verificar` o `Destacar`, la respuesta vuelve con `totalProductos: 0` y sobrescribe el número real en pantalla.
-* **Diseño de solución:** Calcular el conteo real de productos activos del proveedor en Back-end al responder el `PATCH`.
-
-### C-03 · Diferenciación Visual y Funcional de Planes SaaS (`ADM-BUG-03`)
-* **Archivo afectado:** `AdminPanelService.guardarSuscripcion()` y `AdminSubscriptionsComponent`.
-* **Problema:** Tanto `PRO_FACTURACION` (S/ 149) como `ENTERPRISE_SUNAT` (S/ 349) activan `GRE ON`.
-* **Diseño de solución:**
-  - `BASICO_CATALOGO`: `SUNAT OFF` · `GRE OFF` (`S/ 0.00`)
-  - `PRO_FACTURACION`: `SUNAT ON` · `GRE OFF` (`S/ 149.00`)
-  - `ENTERPRISE_SUNAT`: `SUNAT ON` · `GRE ON` (`S/ 349.00`)
+> Documento de diseño de Fase 02 sobre el estado actual de `compunex-frontend/src/app/features/admin/` y las 5 pantallas nuevas diseñadas.
 
 ---
 
-## 2. Mejoras UX/UI Recomendadas (Alto Valor en Demo)
+## 1. Correcciones Críticas sobre Pantallas Existentes
 
-1. **Barra de búsqueda y filtros en tablas administrativas (`ADM-GAP-02`):**
-   - `/admin/providers`: búsqueda por Razón Social / RUC + filtro (`Todos`, `Verificados`, `Pendientes`).
-   - `/admin/users`: búsqueda por nombre/correo + filtro por rol (`ALL`, `CLIENTE`, `PROVEEDOR`, `ADMIN`) y estado.
-   - `/admin/orders`: búsqueda por código/RUC + filtro por estado (`ALL`, `PAGADO`, `PROCESANDO`, `CANCELADO`).
-   - `/admin/subscriptions`: filtro por plan (`ALL`, `BASICO_CATALOGO`, `PRO_FACTURACION`, `ENTERPRISE_SUNAT`).
-2. **Columna Proveedor y motivo de moderación en `/admin/products` (`ADM-GAP-01`):**
-   - Mostrar la razón social del proveedor dueño del producto en cada fila y permitir escribir un motivo breve al pulsar `Ocultar`.
-3. **Modal de Detalle de Orden en `/admin/orders` (`ADM-GAP-03`):**
-   - Botón `Ver Detalle` por fila para abrir un modal/drawer con: datos del comprador, código de autorización, lista de subórdenes por proveedor, estado logístico e ítems comprados.
-4. **Criterios de Accesibilidad y Calidad:**
-   - Contraste WCAG AA en modo claro (`#F4F9FC` / `#04202E`) y oscuro (`#061722` / `#F2F9FC`).
-   - Todos los botones de tabla con estado `disabled` mientras la petición HTTP está en curso para evitar doble clic.
-   - Mensajes claros mediante `ToastStateService` ante éxito (`200`) y error (`400`/`403`/`404`/`500`).
+### C-01 · Enum de Estado de Usuario en `/admin/users` (`ADM-BUG-01`)
+* **Situación actual:** `AdminUsersComponent.toggleStatus()` envía `"SUSPENDIDO"`, valor inexistente en `EstadoUsuario` (`ACTIVO`, `INACTIVO`, `BLOQUEADO`).
+* **Corrección diseñada:**
+  - Reemplazar acción por `Bloquear` (`"BLOQUEADO"`) / `Activar` (`"ACTIVO"`) y soporte visual para `"INACTIVO"`.
+  - Abrir `AdminConfirmReasonModalComponent` al bloquear para exigir motivo auditable.
+
+### C-02 · Conteo Real de Productos al Verificar Proveedor (`ADM-BUG-02`)
+* **Situación actual:** `PATCH /api/v1/admin/providers/{id}/verify` responde `totalProductos: 0`, borrando el número real en la tabla hasta refrescar.
+* **Corrección diseñada:** Calcular `totalProductos` activos reales en Back-end y actualizar solo la fila afectada en Front-end sin perder métricas.
+
+### C-03 · Diferenciación Comercial `PRO_FACTURACION` vs `ENTERPRISE_SUNAT` (`ADM-BUG-03`)
+* **Situación actual:** Ambos planes devuelven `incluyeGuiaRemision: true`.
+* **Corrección diseñada:**
+  - `BASICO_CATALOGO` (S/ 0): `SUNAT OFF` · `GRE OFF`
+  - `PRO_FACTURACION` (S/ 149): `SUNAT ON` · `GRE OFF`
+  - `ENTERPRISE_SUNAT` (S/ 349): `SUNAT ON` · `GRE ON`
+
+### C-04 · Visibilidad de Proveedor y Motivo en `/admin/products` (`ADM-GAP-01`)
+* **Situación actual:** La tabla no muestra qué proveedor publicó cada producto y `PATCH /status` no captura motivo de moderación.
+* **Corrección diseñada:** Mostrar columna `Proveedor` (`proveedorRazonSocial`) y solicitar motivo opcional al pulsar `Ocultar` (`OCULTO_POR_ADMIN`).
+
+---
+
+## 2. Mejoras Transversales UX/UI para Todas las Tablas Admin (`ADM-GAP-02`)
+
+1. **Componente Molécula `AdminFilterBarComponent`:**
+   - Unificar búsqueda instantánea + selects de filtro (`Estado`, `Rol`, `Plan`, `Categoría`) con botón `Limpiar filtros` en `/admin/products`, `/admin/providers`, `/admin/users`, `/admin/orders`, `/admin/subscriptions` y `/admin/audit`.
+2. **Estados de Interacción Completos (sin pantalla en blanco):**
+   - *Loading:* Skeleton rows/cards respetando modo claro (`#E1F2FA`) y oscuro (`#1D4960`).
+   - *Saving por fila:* Deshabilitar solo los botones de la fila en proceso (`busyId()`).
+   - *Empty state:* Mensaje contextual (diferenciando *"Sin registros"* vs *"Sin resultados para tu búsqueda"*).
+   - *Error state:* Banner con botón `Reintentar` + notificación en `ToastStateService`.
+3. **Navegación Sidebar Agrupada (`AdminSidebarComponent`):**
+   Organizar los enlaces en 3 bloques limpios manteniendo el fondo `/images/sidebar-bg.jpg` + degradado:
+   - **Analítica:** `Dashboard y Gráficas`, `Centro de Reportes`.
+   - **Operación B2B:** `Suscripciones SaaS`, `Moderar Productos`, `Categorías`, `Proveedores`, `Usuarios`, `Órdenes Globales`.
+   - **Gobierno y Sistema:** `Bitácora de Auditoría`, `Configuración`.
+
+---
+
+## 3. Lineamientos de Diseño para las 5 Pantallas Nuevas
+
+| Pantalla | Layout y Componentes Clave | Reglas Visuales |
+| :--- | :--- | :--- |
+| **`P-ADM-08` Detalle de Orden** | Breadcrumb `Órdenes Globales / PED-...` · Cabecera con badge estado · Grid 2 cols (Comprador + Pago) · Tarjetas por suborden con tabla `.b2b-table` de ítems. | Solo lectura; montos alineados a la derecha en `font-mono`. |
+| **`P-ADM-09` Ficha Proveedor** | Cabecera corporativa + acciones `Verificar`/`Destacar` · 3 KPIs del proveedor · Card Plan SaaS · Tabla `.b2b-table` de productos del proveedor. | Enlace directo a `/admin/subscriptions` y `/admin/products`. |
+| **`P-ADM-10` Categorías** | Header con CTA `+ Nueva Categoría` · Tabla `.b2b-table` con subcategorías en chips · Modal crear/editar categoría. | Bloquear desactivación sin confirmación si tiene productos activos. |
+| **`P-ADM-11` Auditoría** | Barra de filtros (acción, usuario, resultado, fechas) + botón `Exportar CSV` · Tabla `.b2b-table` paginada con badges `OK` (verde) / `ERROR` (rojo). | Inmutable; sin botones de edición o borrado. |
+| **`P-ADM-12` Configuración** | 3 tarjetas de formulario reactivo con validaciones numéricas (`IGV 0-30%`, `Comisión 0-20%`, tarifas `>= 0`) y botón `Guardar Cambios`. | Confirmación por toast al guardar; advertencia de que aplica solo a operaciones nuevas. |

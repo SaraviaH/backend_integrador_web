@@ -1,53 +1,59 @@
-# 02. Diseño y Contratos JSON — Incremento Módulo Administrador (COMPUNEX B2B)
+# 02. Diseño y Contratos JSON — Módulo Administrador Completo (COMPUNEX B2B)
 
 > **Metodología:** `Metodologia_SDLC_GitFlow_IA` — **Fase 02 (Solo Diseño y Contratos JSON)**  
-> **Rama de trabajo:** `edisonDev`  
-> **Alcance:** Cierre, correcciones de bugs y mejoras funcionales del **Módulo Administrador (`ROLE_ADMIN`)**.  
-> **Nota:** La arquitectura base del proyecto ya está definida y congelada; este documento referencia la arquitectura actual sin reescribirla y concentra el diseño de pantallas, permisos (**qué puede y qué no puede hacer**) y contratos JSON.
+> **Rama de trabajo:** `edisonDev` *(solo documentación; sin cambios de código hasta aprobación)*  
+> **Alcance:** Consolidación completa del **Módulo Administrador (`ROLE_ADMIN`)**: **12 pantallas totales** (**7 implementadas con mejoras** + **5 pantallas nuevas diseñadas**) y **22 endpoints REST** documentados con contratos JSON.
 
 ---
 
-## 1. Referencia de la Arquitectura Actual (Vigente)
+## 1. Referencia de la Arquitectura Actual (Vigente y Congelada)
 
 * **Estilo:** Arquitectura Cliente–Servidor desacoplada vía REST JSON.
 * **Back-end (`compunex-backend`):** Spring Boot `3.5.16` · Java `21` · Spring Security `6` + JWT (`JJWT 0.12.6`) · Spring Data JPA · Spring AOP (`AuditAspect`) · OpenAPI/Swagger.
-  * Paquetes vigentes: `modules/{auth, perfiles, catalogo, media, ordenes, admin}` + `config`, `security`, `exception`.
-  * Persistencia: **MySQL 8.0** (`localhost:3306/compunex_b2b`, usuario `compunex_app`).
+  * Módulos actuales: `modules/{auth, perfiles, catalogo, media, ordenes, admin}` + `config`, `security`, `exception`.
+  * Base de datos: **MySQL 8.0** (`localhost:3306/compunex_b2b`, usuario dedicado `compunex_app`).
 * **Front-end (`compunex-frontend`):** Angular `18.2` (*Standalone Components* + Signals) · Tailwind CSS `3.4.19` · RxJS.
-  * Protección de rutas: `roleGuard(['ROLE_ADMIN'])` en `/admin/*` + `authInterceptor` + `errorInterceptor`.
-  * Diseño visual: Paleta oficial COMPUNEX (`#04202E`, `#0A3C55`, `#1786B4`, `#4FB3DA`, `#F4F9FC` / `#061722`) y menú lateral con imagen `/images/sidebar-bg.jpg` + degradado.
+  * Protección: `roleGuard(['ROLE_ADMIN'])` en `/admin/*`, `authInterceptor` y `errorInterceptor`.
+  * Sistema visual: Paleta COMPUNEX (`#04202E`, `#0A3C55`, `#1786B4`, `#4FB3DA`, `#F4F9FC` / `#061722`) + sidebar con `/images/sidebar-bg.jpg` y degradado.
 
 ---
 
 ## 2. Estructura de esta Carpeta (Fase 02 — Solo Diseño y Contratos)
 
-| Archivo | Propósito |
+| Archivo | Contenido |
 | :--- | :--- |
-| [`README.md`](README.md) | Este índice: arquitectura actual, resumen de fallos detectados y plan de correcciones del Administrador. |
-| [`02_Frontend/README.md`](02_Frontend/README.md) | **README Maestro de Pantallas del Administrador:** inventario completo de las 7 pantallas actuales (+ 1 propuesta), composición Atomic Design, estados UI y matriz explícita de **qué PUEDE hacer y qué NO PUEDE hacer** el Administrador. |
-| [`02_Frontend/CORRECCIONES_Y_MEJORAS_UI.md`](02_Frontend/CORRECCIONES_Y_MEJORAS_UI.md) | Detalle de bugs detectados en el código actual de `/admin/*` y diseño de ajustes UX/UI pendientes. |
-| [`05_Integracion_y_APIs/README.md`](05_Integracion_y_APIs/README.md) | Resumen ejecutivo de contratos REST, modificaciones requeridas a endpoints existentes y endpoints nuevos propuestos. |
-| [`05_Integracion_y_APIs/CONTRATOS_JSON.md`](05_Integracion_y_APIs/CONTRATOS_JSON.md) | **Contratos JSON congelados** (Request/Response exactos, códigos HTTP, reglas de negocio y matriz RBAC). |
+| [`README.md`](README.md) | Índice maestro, arquitectura actual, resumen de bugs/brechas y alcance de las 12 pantallas. |
+| [`02_Frontend/README.md`](02_Frontend/README.md) | **README Maestro de las 12 Pantallas del Administrador:** inventario completo (`P-ADM-01` a `P-ADM-12`), detalle funcional pantalla por pantalla, Atomic Design y matriz explícita de **qué PUEDE hacer y qué NO PUEDE hacer**. |
+| [`02_Frontend/CORRECCIONES_Y_MEJORAS_UI.md`](02_Frontend/CORRECCIONES_Y_MEJORAS_UI.md) | Catálogo completo de correcciones críticas, mejoras UX/UI sobre las 7 pantallas existentes y especificación visual/interacción de las 5 pantallas nuevas. |
+| [`05_Integracion_y_APIs/README.md`](05_Integracion_y_APIs/README.md) | Resumen de los **22 endpoints del Administrador**: vigentes, modificaciones a endpoints actuales y nuevos endpoints para las pantallas nuevas. |
+| [`05_Integracion_y_APIs/CONTRATOS_JSON.md`](05_Integracion_y_APIs/CONTRATOS_JSON.md) | **Contratos JSON congelados** (Request/Response exactos, validaciones, reglas de negocio y catálogo de errores). |
 
 ---
 
-## 3. Hallazgos y Cosas que Faltan Corregir en el Administrador (Auditoría Real del Código)
+## 3. Resumen de Correcciones y Nuevos Alcances del Administrador
 
-| ID | Severidad | Componente | Problema Detectado en Código Actual | Corrección Diseñada en Fase 02 |
+### A. Bugs Reales Detectados en el Código Actual (Prioridad Crítica/Alta)
+
+| ID | Severidad | Componente | Problema Detectado | Solución Diseñada |
 | :---: | :---: | :--- | :--- | :--- |
-| **ADM-BUG-01** | 🔴 Crítica | `AdminUsersComponent` ↔ `EstadoUsuario` | El botón "Suspender" envía `estado: "SUSPENDIDO"`, pero `EstadoUsuario` solo define `ACTIVO`, `INACTIVO`, `BLOQUEADO` (falla con `IllegalArgumentException`). | Alinear UI y contrato a `ACTIVO` / `BLOQUEADO` (y `INACTIVO`) con modal de motivo obligatorio al bloquear. |
-| **ADM-BUG-02** | 🟠 Alta | `AdminPanelService.toggleVerificarProveedor` | Al actualizar `verificado`/`destacado`, el DTO de respuesta devuelve `totalProductos: 0` fijo, borrando el contador real en la tabla hasta recargar. | Calcular el conteo real de productos activos del proveedor en la respuesta del `PATCH`. |
-| **ADM-BUG-03** | 🟠 Alta | `AdminPanelService.guardarSuscripcion` | El plan `PRO_FACTURACION` marca `incluyeGuiaRemision = true` igual que `ENTERPRISE_SUNAT`, contradiciendo la diferenciación comercial de las tarjetas. | `PRO_FACTURACION` → `incluyeFacturacionSunat: true, incluyeGuiaRemision: false`; `ENTERPRISE_SUNAT` → ambos `true`. |
-| **ADM-GAP-01** | 🟡 Media | `AdminProductoController` / `AdminProductsComponent` | `CambiarEstadoProductoDTO` no recibe `motivo` de moderación y la tabla no muestra qué proveedor publicó cada producto (`proveedorRazonSocial`). | Agregar campo opcional `motivo` en `PATCH /api/v1/admin/products/{id}/status` y exponer `proveedorRazonSocial` en el listado admin. |
-| **ADM-GAP-02** | 🟡 Media | Pantallas `/admin/providers`, `/users`, `/orders`, `/subscriptions` | Carecen de barra de búsqueda rápida y filtro por estado/rol/plan en cliente. | Incorporar molécula reutilizable de barra de búsqueda + filtro por estado en cada tabla administrativa. |
-| **ADM-GAP-03** | 🟡 Media | `/admin/orders` | Solo muestra resumen de filas; no permite inspeccionar subórdenes, comprobantes ni ítems de una orden. | Agregar `GET /api/v1/admin/orders/{ordenId}` + drawer/modal de detalle en `/admin/orders`. |
-| **ADM-GAP-04** | 🟢 Mejora | Auditoría transversal (`AuditAspect`) | Las acciones ya se registran en auditoría, pero el Administrador no tiene vista para consultarlas. | *(Opcional)* Endpoint `GET /api/v1/admin/audit-logs` y pestaña/vista de Bitácora de Auditoría. |
+| **ADM-BUG-01** | 🔴 Crítica | `AdminUsersComponent` ↔ `EstadoUsuario` | Envía `"SUSPENDIDO"`, pero `EstadoUsuario` solo acepta `ACTIVO`, `INACTIVO`, `BLOQUEADO`. | Alinear UI/contrato a `ACTIVO`, `INACTIVO`, `BLOQUEADO` + modal de motivo. |
+| **ADM-BUG-02** | 🟠 Alta | `AdminPanelService.toggleVerificarProveedor` | Devuelve `totalProductos: 0` fijo al verificar/destacar proveedor. | Retornar conteo real de productos activos del proveedor. |
+| **ADM-BUG-03** | 🟠 Alta | `AdminPanelService.guardarSuscripcion` | Activa `incluyeGuiaRemision = true` también en `PRO_FACTURACION`. | `PRO_FACTURACION` → `GRE: false`; `ENTERPRISE_SUNAT` → `GRE: true`. |
+
+### B. Mejoras y Nuevas Pantallas Diseñadas (Expansión a 12 Pantallas)
+
+| ID | Tipo | Pantalla / Módulo | Valor Funcional |
+| :---: | :---: | :--- | :--- |
+| **ADM-GAP-01** | Mejora | `P-ADM-04` Moderar Productos | Mostrar `proveedorRazonSocial`, agregar `motivo` opcional en moderación y filtros por categoría/estado. |
+| **ADM-GAP-02** | Mejora | `P-ADM-03`, `05`, `06`, `07` | Barra de búsqueda rápida, filtros por estado/rol/plan y estados de carga por fila. |
+| **ADM-NEW-01** | Nueva Pantalla | `P-ADM-08` Detalle de Orden (`/admin/orders/:id`) | Auditoría completa de Split Order, subórdenes por proveedor, ítems y descarga de comprobantes SUNAT. |
+| **ADM-NEW-02** | Nueva Pantalla | `P-ADM-09` Ficha de Proveedor (`/admin/providers/:id`) | Perfil fiscal RUC, métricas comerciales del mayorista, estado SaaS y catálogo publicado. |
+| **ADM-NEW-03** | Nueva Pantalla | `P-ADM-10` Categorías y Subcategorías (`/admin/categories`) | CRUD completo de taxonomía de hardware con protección contra borrado si existen productos activos. |
+| **ADM-NEW-04** | Nueva Pantalla | `P-ADM-11` Bitácora de Auditoría (`/admin/audit`) | Consulta filtrable de `registros_auditoria` (`AuditAspect`) y exportación CSV de seguridad. |
+| **ADM-NEW-05** | Nueva Pantalla | `P-ADM-12` Configuración Comercial (`/admin/settings`) | Gestión centralizada de comisión B2B (`3.5%`), IGV (`18%`), tipo de cambio y tarifas de planes SaaS. |
 
 ---
 
-## 4. Criterio de Paso a Fase 03 (`edisonDev`)
+## 4. Quality Gate (Paso a Fase 03 en `edisonDev`)
 
-Antes de modificar el código de `edisonDev`, confirmar con el equipo/PO qué ítems de la tabla anterior entran en el cierre urgente:
-1. **Obligatorios (bugs reales):** `ADM-BUG-01`, `ADM-BUG-02`, `ADM-BUG-03`.
-2. **Recomendados (alto impacto en sustentación):** `ADM-GAP-01`, `ADM-GAP-02`, `ADM-GAP-03`.
-3. **Opcional si hay tiempo:** `ADM-GAP-04` (Bitácora de Auditoría).
+Este paquete es **estrictamente documentación de diseño y contratos**. Una vez que el usuario/PO apruebe qué alcance priorizar (correcciones `ADM-BUG-01..03`, mejoras `ADM-GAP-01..02` y cuáles de las 5 pantallas nuevas `ADM-NEW-01..05`), se pasará a Fase 03 en `edisonDev`.

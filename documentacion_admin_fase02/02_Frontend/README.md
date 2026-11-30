@@ -1,96 +1,145 @@
-# README de Pantallas — Módulo Administrador (`ROLE_ADMIN`)
+# README Maestro de Pantallas — Módulo Administrador (`12 Pantallas`)
 
 > **Fase:** 02. Diseño (Frontend y Atomic Design)  
 > **Ruta raíz:** `/admin` (protegida por `roleGuard(['ROLE_ADMIN'])`)  
-> **Layout compartido:** `AdminLayoutComponent` + `AdminSidebarComponent` (paleta COMPUNEX modo claro/oscuro + fondo `/images/sidebar-bg.jpg` con degradado).
+> **Shell compartido:** `AdminLayoutComponent` + `AdminSidebarComponent` (sidebar con `/images/sidebar-bg.jpg` + degradado `#04202E -> #0A3C55`, topbar `h-16` con `ThemeToggleComponent` y `ToastContainerComponent`).
 
 ---
 
-## 1. Mapa General de Pantallas del Administrador
+## 1. Inventario Completo de Pantallas del Administrador (`12`)
 
-| ID | Ruta Angular | Pantalla | Estado Actual | Propósito Principal |
-| :---: | :--- | :--- | :---: | :--- |
-| **P-ADM-01** | `/admin/dashboard` | **Dashboard y Gráficas** | ✅ Implementada | Monitoreo ejecutivo de KPIs (GMV, IGV, MoM, órdenes, SLA despacho, MRR/comisiones), gráficas SVG mensuales y por categoría, top proveedores y salud logística. |
-| **P-ADM-02** | `/admin/reports` | **Centro de Reportes** | ✅ Implementada | Descarga de reportes ejecutivos, órdenes y suscripciones en CSV (Excel UTF-8), vista previa histórica de 6 meses e impresión/exportación PDF. |
-| **P-ADM-03** | `/admin/subscriptions` | **Suscripciones SaaS** | 🟡 Ajustar regla GRE + filtros | Administración de planes de facturación SUNAT (`BASICO_CATALOGO`, `PRO_FACTURACION`, `ENTERPRISE_SUNAT`) y estados por proveedor. |
-| **P-ADM-04** | `/admin/products` | **Moderar Productos** | 🟡 Falta proveedor + motivo | Búsqueda paginada global del catálogo y control de visibilidad (`ACTIVO`, `OCULTO_POR_ADMIN`, `DESHABILITADO_POR_PROVEEDOR`). |
-| **P-ADM-05** | `/admin/providers` | **Proveedores** | 🟡 Corregir conteo + filtro | Directorio de empresas proveedoras con verificación fiscal (`verificado`) y posicionamiento (`destacado`). |
-| **P-ADM-06** | `/admin/users` | **Usuarios** | 🔴 Corregir enum `BLOQUEADO` | Gestión global de cuentas (`ADMIN`, `PROVEEDOR`, `CLIENTE`), activación y bloqueo con motivo. |
-| **P-ADM-07** | `/admin/orders` | **Órdenes Globales** | 🟡 Falta modal detalle + filtro | Auditoría consolidada de pedidos B2B, compradores RUC, método de pago, código de autorización y subórdenes. |
-| **P-ADM-08** | `/admin/audit` *(opcional)* | **Bitácora de Auditoría** | ⬜ Propuesta | Consulta de eventos críticos registrados por `AuditAspect` (moderaciones, bloqueos, cambios de plan). |
+| # | Código | Ruta Angular | Pantalla | Estado |
+| :---: | :---: | :--- | :--- | :---: |
+| **1** | `P-ADM-01` | `/admin/dashboard` | **Dashboard y Gráficas** | ✅ Implementada *(con mejoras diseñadas)* |
+| **2** | `P-ADM-02` | `/admin/reports` | **Centro de Reportes** | ✅ Implementada *(con mejoras diseñadas)* |
+| **3** | `P-ADM-03` | `/admin/subscriptions` | **Suscripciones SaaS** | 🔧 Implementada *(corregir GRE + filtros)* |
+| **4** | `P-ADM-04` | `/admin/products` | **Moderar Productos** | 🔧 Implementada *(agregar proveedor + motivo)* |
+| **5** | `P-ADM-05` | `/admin/providers` | **Directorio de Proveedores** | 🔧 Implementada *(corregir conteo + filtros)* |
+| **6** | `P-ADM-06` | `/admin/users` | **Gestión de Usuarios** | 🔴 Implementada *(corregir enum `BLOQUEADO`)* |
+| **7** | `P-ADM-07` | `/admin/orders` | **Órdenes Globales** | 🔧 Implementada *(filtros + enlace a detalle)* |
+| **8** | `P-ADM-08` | `/admin/orders/:id` | **Detalle de Orden y Split Order** | 🆕 Diseñada (Nueva) |
+| **9** | `P-ADM-09` | `/admin/providers/:id` | **Ficha Corporativa de Proveedor** | 🆕 Diseñada (Nueva) |
+| **10** | `P-ADM-10` | `/admin/categories` | **Categorías y Subcategorías** | 🆕 Diseñada (Nueva) |
+| **11** | `P-ADM-11` | `/admin/audit` | **Bitácora de Auditoría y Seguridad** | 🆕 Diseñada (Nueva) |
+| **12** | `P-ADM-12` | `/admin/settings` | **Configuración Comercial de Plataforma** | 🆕 Diseñada (Nueva) |
 
 ---
 
-## 2. Qué PUEDE Hacer y Qué NO PUEDE Hacer el Administrador
+## 2. Matriz Global: Qué PUEDE Hacer y Qué NO PUEDE Hacer el Administrador
 
 ### ✅ Qué SÍ PUEDE hacer el Administrador (`ROLE_ADMIN`)
-1. **Supervisión y Analítica:**
-   - Consultar KPIs financieros y operativos globales (GMV, IGV, ticket promedio, tasa de entrega, tiempo promedio de despacho, MRR y comisión estimada `3.5%`).
-   - Alternar gráficas entre evolución de **GMV & Órdenes** y **Despacho SLA (h)**, e inspeccionar participación por categoría.
-   - Exportar reportes oficiales en **CSV** (`executive.csv`, `orders.csv`, `subscriptions.csv`) e imprimir resumen ejecutivo en **PDF**.
-2. **Gobierno de Catálogo y Proveedores:**
-   - Consultar todos los productos publicados de cualquier proveedor (excluyendo eliminados lógicos).
-   - **Activar**, **Ocultar por administración (`OCULTO_POR_ADMIN`)** o **Deshabilitar** cualquier producto que incumpla políticas B2B.
-   - **Verificar o revocar verificación fiscal** (`verificado`) y **Destacar o quitar destacado** (`destacado`) de proveedores mayoristas.
-3. **Monetización SaaS SUNAT:**
-   - Asignar o cambiar el plan de suscripción (`BASICO_CATALOGO`, `PRO_FACTURACION`, `ENTERPRISE_SUNAT`) y estado (`ACTIVA`, `PRUEBA`, `VENCIDA`, `CANCELADA`) de cualquier proveedor.
-4. **Control de Accesos y Auditoría:**
-   - Visualizar todos los usuarios registrados y **Activar / Bloquear / Inactivar** cuentas con rol `CLIENTE` o `PROVEEDOR` registrando motivo.
-   - Auditar todas las órdenes globales, métodos de pago, códigos de autorización y detalle de subórdenes.
+1. **Analítica y Reportes:**
+   - Consultar KPIs globales (GMV, IGV, variación MoM, ticket promedio, tasa de entrega, tiempo promedio de despacho SLA, MRR SaaS y comisión estimada).
+   - Filtrar y exportar reportes oficiales en **CSV (UTF-8 Excel)** y generar versión imprimible **PDF**.
+2. **Gobierno de Catálogo y Taxonomía:**
+   - Buscar y revisar todos los productos publicados de cualquier proveedor.
+   - Cambiar visibilidad administrativa (`ACTIVO`, `OCULTO_POR_ADMIN`, `DESHABILITADO_POR_PROVEEDOR`) registrando motivo de moderación.
+   - Crear, editar y activar/desactivar **categorías y subcategorías** oficiales de hardware.
+3. **Gestión de Proveedores y Monetización SaaS:**
+   - Inspeccionar la ficha fiscal y desempeño comercial de cada proveedor mayorista.
+   - Verificar o revocar verificación (`verificado`) y destacar o quitar destacado (`destacado`).
+   - Asignar y cambiar planes SaaS (`BASICO_CATALOGO`, `PRO_FACTURACION`, `ENTERPRISE_SUNAT`) y estados (`ACTIVA`, `PRUEBA`, `VENCIDA`, `CANCELADA`).
+4. **Control de Usuarios, Órdenes y Seguridad:**
+   - Activar, inactivar o bloquear cuentas `CLIENTE` y `PROVEEDOR` registrando motivo.
+   - Auditar órdenes globales, subórdenes divididas por proveedor, ítems y comprobantes SUNAT emitidos.
+   - Consultar la bitácora de auditoría (`registros_auditoria`) y configurar parámetros comerciales globales (comisión, IGV, tipo de cambio, tarifas de planes).
 
 ### ⛔ Qué NO PUEDE hacer el Administrador (Límites de Negocio y Seguridad)
-1. **No opera como comprador ni vendedor comercial:**
-   - No crea ni edita contenido comercial de productos de un proveedor (título, descripción, precio o imágenes pertenecen exclusivamente al dueño `ROLE_PROVEEDOR`).
-   - No realiza compras ni entra al flujo de atención/despacho de subórdenes (`/panel/sales` es exclusivo de `ROLE_PROVEEDOR`).
-2. **No destruye integridad contable ni histórica:**
-   - **No elimina físicamente** órdenes, subórdenes, comprobantes SUNAT ni usuarios (solo aplica cambios de estado o bloqueo para preservar trazabilidad fiscal).
-   - **No modifica montos, RUC ni ítems** de una orden ya emitida.
-3. **Protección de seguridad y privilegios:**
-   - **No puede bloquear ni suspender cuentas `ROLE_ADMIN`** (validado en cliente y en `AdminPanelService`).
-   - **No puede leer contraseñas en texto plano** ni crear roles arbitrarios fuera del enum `RolUsuario`.
-   - **No emite comprobantes SUNAT en nombre propio** desde `/admin` (solo habilita o revoca la capacidad SaaS del proveedor).
+1. **Separación de roles comerciales:**
+   - **No crea ni edita contenido comercial de productos de un proveedor** (título, descripción, precio unitario o fotos son propiedad exclusiva de `ROLE_PROVEEDOR`).
+   - **No compra en el checkout ni despacha subórdenes** (el despacho es exclusivo del proveedor en `/panel/sales`).
+2. **Integridad fiscal y contable inmutable:**
+   - **No elimina físicamente** órdenes, subórdenes, comprobantes SUNAT, registros de auditoría ni usuarios históricos.
+   - **No altera montos, RUC ni cantidades** de una orden o factura ya emitida.
+   - **No elimina una categoría** si tiene productos activos vinculados (solo puede desactivarla tras reasignación).
+3. **Protección de seguridad:**
+   - **No puede bloquear, inactivar ni eliminar cuentas `ROLE_ADMIN`** (invariante reforzada en Back-end y Front-end).
+   - **No visualiza contraseñas en texto plano** ni emite facturas SUNAT a nombre de terceros desde la consola admin.
 
 ---
 
-## 3. Detalle Pantalla por Pantalla
+## 3. Especificación Pantalla por Pantalla (`P-ADM-01` a `P-ADM-12`)
 
-### P-ADM-01 · Dashboard y Gráficas (`/admin/dashboard`)
-* **Consume:** `GET /api/v1/admin/dashboard` y `GET /api/v1/admin/reports/executive.csv`.
-* **Bloques:** Hero con acciones rápidas (`Exportar CSV`, `Centro de Reportes`, `Actualizar KPIs`) · 4 KPI Cards · Gráfica SVG Mensual (`GMV & Órdenes` / `Despacho h`) · Donut de Categorías · Tabla Top Proveedores · Tarjetas de Estado Logístico, Métodos de Pago y Catálogo/Comunidad.
-* **Estados UI:** Skeleton de carga (4 tarjetas), estado de error con botón *Reintentar*, estado vacío en tablas.
+### `P-ADM-01` · Dashboard y Gráficas (`/admin/dashboard`)
+* **APIs:** `GET /api/v1/admin/dashboard`, `GET /api/v1/admin/reports/executive.csv`.
+* **Contenido:** Hero ejecutivo · 4 KPI Cards (GMV + MoM, Órdenes/Ticket, SLA Despacho/Entrega, Ingresos Plataforma) · Gráfica SVG Mensual (toggle `GMV & Órdenes` / `Despacho SLA`) · Donut SVG + barras por categoría · Tabla Top Proveedores · Tarjetas de Estado Logístico, Métodos de Pago y Salud de Catálogo.
+* **Puede hacer:** Actualizar KPIs, alternar métricas en gráficas, descargar CSV rápido, navegar al detalle de módulos.
+* **No puede hacer:** Editar métricas manualmente ni alterar cifras históricas.
 
-### P-ADM-02 · Centro de Reportes (`/admin/reports`)
-* **Consume:** `GET /api/v1/admin/dashboard` y `GET /api/v1/admin/reports/{executive|orders|subscriptions}.csv`.
-* **Bloques:** 3 tarjetas de descarga directa CSV con indicador de carga individual · Botón `Imprimir / Guardar PDF` · Tabla previa de Serie Histórica de 6 meses.
+### `P-ADM-02` · Centro de Reportes (`/admin/reports`)
+* **APIs:** `GET /api/v1/admin/dashboard`, `GET /api/v1/admin/reports/{executive|orders|subscriptions|audit}.csv`.
+* **Contenido:** Filtros opcionales de periodo *(mejora)* · Tarjetas de descarga CSV (`Ejecutivo`, `Órdenes B2B`, `Suscripciones SaaS`, `Auditoría`) · Botón `Imprimir / Guardar PDF` · Tabla previa histórica de 6 meses.
+* **Puede hacer:** Exportar archivos CSV compatibles con Excel e imprimir reporte gerencial PDF.
+* **No puede hacer:** Modificar datos desde la vista de reportes.
 
-### P-ADM-03 · Suscripciones SaaS (`/admin/subscriptions`)
-* **Consume:** `GET /api/v1/admin/subscriptions` y `POST /api/v1/admin/subscriptions`.
-* **Bloques:** Resumen de MRR estimado · 3 tarjetas comparativas de planes (`Básico S/ 0`, `Pro S/ 149`, `Enterprise S/ 349`) · Tabla editable por proveedor (`Plan`, `Estado`, `Tarifa`, badges `SUNAT`/`GRE`, `Vencimiento`, botón `Guardar`).
+### `P-ADM-03` · Suscripciones SaaS (`/admin/subscriptions`)
+* **APIs:** `GET /api/v1/admin/subscriptions`, `POST /api/v1/admin/subscriptions`.
+* **Contenido:** Indicador MRR total · 3 tarjetas comparativas de planes (`Básico S/ 0`, `Pro S/ 149`, `Enterprise S/ 349`) · Filtro por plan/estado *(mejora)* · Tabla editable por proveedor (`Plan`, `Estado`, `Tarifa`, badges `SUNAT`/`GRE`, `Vencimiento`, botón `Guardar`).
+* **Puede hacer:** Cambiar plan y estado de suscripción de cualquier proveedor; habilitar/revocar acceso a facturación SUNAT y GRE.
+* **No puede hacer:** Eliminar historial de suscripciones ni crear cobros con tarjeta del proveedor.
 
-### P-ADM-04 · Moderar Productos (`/admin/products`)
-* **Consume:** `GET /api/v1/admin/products` y `PATCH /api/v1/admin/products/{id}/status`.
-* **Bloques:** Buscador por título · Tabla `.b2b-table` paginada (`Producto`, `Proveedor`, `Formato/Lote`, `Categoría`, `Precio`, `Estado`, acciones `Activar` / `Ocultar` / `Deshabilitar`) · Paginador `Anterior / Siguiente`.
+### `P-ADM-04` · Moderar Productos (`/admin/products`)
+* **APIs:** `GET /api/v1/admin/products`, `PATCH /api/v1/admin/products/{id}/status`.
+* **Contenido:** Buscador por título + filtros por categoría y estado *(mejora)* · Tabla paginada con columna `Proveedor` *(mejora)*, `Formato/Lote`, `Categoría`, `Precio`, `Estado` y botones `Activar`, `Ocultar` (con modal de motivo) y `Deshabilitar`.
+* **Puede hacer:** Ocultar, deshabilitar o reactivar cualquier publicación del catálogo.
+* **No puede hacer:** Editar precio, stock, imágenes ni descripción del producto (pertenece al proveedor).
 
-### P-ADM-05 · Proveedores (`/admin/providers`)
-* **Consume:** `GET /api/v1/admin/providers` y `PATCH /api/v1/admin/providers/{id}/verify`.
-* **Bloques:** Barra de búsqueda/filtro *(a agregar)* · Tabla `.b2b-table` (`Razón Social / Comercial`, `RUC`, `Ciudad`, `Productos`, badge `VERIFICADO/PENDIENTE`, badge `DESTACADO/ESTÁNDAR`, botones `Verificar/Revocar` y `Destacar/Quitar`).
+### `P-ADM-05` · Directorio de Proveedores (`/admin/providers`)
+* **APIs:** `GET /api/v1/admin/providers`, `PATCH /api/v1/admin/providers/{id}/verify`.
+* **Contenido:** Buscador por Razón Social / RUC + filtro (`Todos`, `Verificados`, `Pendientes`) *(mejora)* · Tabla `.b2b-table` con conteo real de productos, badges `VERIFICADO`/`DESTACADO`, acciones rápidas y botón `Ver Ficha` → `/admin/providers/:id`.
+* **Puede hacer:** Verificar/revocar RUC, destacar/quitar destacado y abrir la ficha corporativa del proveedor.
+* **No puede hacer:** Eliminar perfiles de proveedor con historial comercial ni alterar su RUC fiscal.
 
-### P-ADM-06 · Usuarios (`/admin/users`)
-* **Consume:** `GET /api/v1/admin/users` y `PATCH /api/v1/admin/users/{id}/status`.
-* **Bloques:** Barra de búsqueda + filtro por rol/estado *(a agregar)* · Tabla `.b2b-table` (`Usuario/Correo`, `Rol`, `Estado`, `Registro`, acción `Bloquear`/`Activar` con motivo; cuentas `ADMIN` muestran etiqueta `Protegido`).
+### `P-ADM-06` · Gestión de Usuarios (`/admin/users`)
+* **APIs:** `GET /api/v1/admin/users`, `PATCH /api/v1/admin/users/{id}/status`.
+* **Contenido:** Buscador por nombre/correo + filtros por rol y estado *(mejora)* · Tabla `.b2b-table` con badges `ACTIVO`/`INACTIVO`/`BLOQUEADO` y modal de motivo para bloquear o reactivar cuentas no-admin.
+* **Puede hacer:** Activar, inactivar o bloquear cuentas `CLIENTE` y `PROVEEDOR` registrando motivo.
+* **No puede hacer:** Bloquear cuentas `ADMIN`, ver contraseñas ni cambiar roles arbitrariamente.
 
-### P-ADM-07 · Órdenes Globales (`/admin/orders`)
-* **Consume:** `GET /api/v1/admin/orders` y *(a agregar)* `GET /api/v1/admin/orders/{ordenId}`.
-* **Bloques:** Filtro por estado y buscador por código/RUC *(a agregar)* · Tabla `.b2b-table` (`Código`, `Comprador/RUC`, `Pago/Autorización`, `Subórdenes`, `Total`, `Estado`, `Fecha`, botón `Ver Detalle`).
+### `P-ADM-07` · Órdenes Globales (`/admin/orders`)
+* **APIs:** `GET /api/v1/admin/orders`.
+* **Contenido:** Buscador por código de orden / RUC + filtro por estado y método de pago *(mejora)* · Tabla `.b2b-table` con total, subórdenes, autorización de pago y botón `Ver Detalle` → `/admin/orders/:id`.
+* **Puede hacer:** Consultar y filtrar el libro completo de órdenes B2B y navegar al detalle.
+* **No puede hacer:** Cancelar ni modificar montos o despachos de órdenes pagadas.
+
+### `P-ADM-08` · Detalle de Orden y Split Order (`/admin/orders/:id`) *(🆕 Nueva)*
+* **APIs:** `GET /api/v1/admin/orders/{ordenId}`.
+* **Contenido:** Encabezado con código de orden, estado y fecha · Tarjeta de datos fiscales del comprador (RUC, razón social, dirección) y pago (método + código de autorización) · Acordeón/tarjetas de cada **Suborden por Proveedor** con número de comprobante SUNAT, estado logístico, tabla de ítems, subtotal/IGV/total y acceso de lectura al comprobante.
+* **Puede hacer:** Auditar de extremo a extremo la división *Split Order* y descargar/ver comprobantes emitidos.
+* **No puede hacer:** Cambiar el estado de despacho de una suborden (exclusivo del proveedor) ni editar ítems.
+
+### `P-ADM-09` · Ficha Corporativa de Proveedor (`/admin/providers/:id`) *(🆕 Nueva)*
+* **APIs:** `GET /api/v1/admin/providers/{id}`, `PATCH /api/v1/admin/providers/{id}/verify`.
+* **Contenido:** Cabecera con razón social, nombre comercial, RUC, ciudad, calificación y badges · Tarjeta de **Plan SaaS vigente** (enlace rápido a `/admin/subscriptions`) · 3 mini-KPIs del proveedor (GMV acumulado, subórdenes entregadas, SLA promedio en horas) · Tabla de productos publicados por ese proveedor con acceso directo a moderación.
+* **Puede hacer:** Revisar desempeño integral del proveedor, verificar/destacar y moderar sus productos.
+* **No puede hacer:** Editar el branding, política comercial o datos privados del proveedor.
+
+### `P-ADM-10` · Gestión de Categorías y Subcategorías (`/admin/categories`) *(🆕 Nueva)*
+* **APIs:** `GET /api/v1/categories`, `POST /api/v1/admin/categories`, `PUT /api/v1/admin/categories/{id}`, `PATCH /api/v1/admin/categories/{id}/status`.
+* **Contenido:** Grid/tabla de categorías de hardware (`id` slug, nombre, icono, descripción, total de productos, estado `ACTIVA`/`INACTIVA`) · Modal de creación/edición de categoría y gestión de sus subcategorías.
+* **Puede hacer:** Crear categorías oficiales, editar nombre/descripción/subcategorías y activar o desactivar categorías.
+* **No puede hacer:** Eliminar físicamente una categoría que tenga productos activos asociados.
+
+### `P-ADM-11` · Bitácora de Auditoría y Seguridad (`/admin/audit`) *(🆕 Nueva)*
+* **APIs:** `GET /api/v1/admin/audit-logs`, `GET /api/v1/admin/reports/audit.csv`.
+* **Contenido:** Filtros por acción (`ADMIN_PRODUCT_MODERATION`, `ORDER_CHECKOUT_SPLIT`, `ADMIN_USER_STATUS`, `ADMIN_SUBSCRIPTION_UPDATE`), usuario, resultado (`OK`/`ERROR`) y rango de fechas · Tabla cronológica `.b2b-table` paginada con timestamp, IP, usuario, acción, método, resultado y duración en ms.
+* **Puede hacer:** Consultar, filtrar y exportar eventos de auditoría para trazabilidad y cumplimiento.
+* **No puede hacer:** Editar, ocultar ni borrar registros de auditoría (inmutable por diseño).
+
+### `P-ADM-12` · Configuración Comercial de Plataforma (`/admin/settings`) *(🆕 Nueva)*
+* **APIs:** `GET /api/v1/admin/settings`, `PUT /api/v1/admin/settings`.
+* **Contenido:** Formulario reactivo agrupado en 3 tarjetas: (1) Parámetros Fiscales y Financieros (IGV `%`, comisión marketplace `%`, tipo de cambio USD→PEN), (2) Tarifas Oficiales de Planes SaaS (`BASICO_CATALOGO`, `PRO_FACTURACION`, `ENTERPRISE_SUNAT`), (3) Operación del Portal (mensaje de aviso global / modo mantenimiento informativo).
+* **Puede hacer:** Actualizar parámetros comerciales de referencia para nuevos cálculos y nuevas suscripciones.
+* **No puede hacer:** Alterar retroactivamente órdenes o facturas ya emitidas ni modificar secretos JWT o credenciales de BD.
 
 ---
 
-## 4. Composición Atomic Design del Módulo Administrador
+## 4. Composición Atomic Design Compartida (`Admin`)
 
 | Nivel | Piezas del Módulo Administrador |
 | :--- | :--- |
-| **Átomos** | Badges de estado (`ACTIVO`, `OCULTO_POR_ADMIN`, `BLOQUEADO`, `SUNAT ON`), botones primarios `#1786B4`, botones de alerta, inputs y selects COMPUNEX, iconos Heroicons SVG. |
-| **Moléculas** | Tarjeta KPI individual (`AdminKpiCardsComponent`), breadcrumb de navegación, barra de búsqueda + filtro de estado, bloque de usuario `ROOT` en sidebar, `ThemeToggleComponent`. |
-| **Organismos** | `AdminSidebarComponent`, `AdminSalesChartComponent`, `AdminCategoryChartComponent`, tablas `.b2b-table` con paginación y acciones en línea, modal de confirmación/motivo y drawer de detalle de orden. |
-| **Plantillas** | `AdminLayoutComponent` (Sidebar `w-64` fija/drawer + Topbar `h-16` + `<main>` con contenedor `max-w-[1440px]`). |
-| **Páginas** | `AdminDashboardComponent`, `AdminReportsComponent`, `AdminSubscriptionsComponent`, `AdminProductsComponent`, `AdminProvidersComponent`, `AdminUsersComponent`, `AdminOrdersComponent`. |
+| **Átomos** | Badges semánticos (`ACTIVO`, `OCULTO_POR_ADMIN`, `BLOQUEADO`, `VERIFICADO`, `SUNAT ON`, `GRE ON`), botones COMPUNEX (`#1786B4`), inputs/selects con focus ring, iconos SVG Heroicons. |
+| **Moléculas** | `AdminFilterBarComponent` *(reutilizable: búsqueda + selects de filtro)*, `AdminConfirmReasonModalComponent` *(modal con motivo para bloqueos/moderación)*, tarjetas KPI, breadcrumbs, `ThemeToggleComponent`. |
+| **Organismos** | `AdminSidebarComponent`, `AdminSalesChartComponent`, `AdminCategoryChartComponent`, tablas `.b2b-table` paginadas, paneles de detalle de orden y proveedor, formulario de configuración comercial. |
+| **Plantillas** | `AdminLayoutComponent` (Sidebar `w-64` fija/drawer + Topbar `h-16` + `<main max-w-[1440px]>`). |
+| **Páginas** | Las **12 pantallas** (`P-ADM-01` a `P-ADM-12`). |

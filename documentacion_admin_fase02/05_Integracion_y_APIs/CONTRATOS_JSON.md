@@ -1,16 +1,14 @@
-# Contratos JSON Oficiales — Módulo Administrador (`ROLE_ADMIN`)
+# Contratos JSON Oficiales — Módulo Administrador (`12 Pantallas / 22 Endpoints`)
 
-> **Versión del Contrato:** `1.1.0-admin` (Fase 02 — Congelación antes de correcciones en `edisonDev`)  
+> **Versión del Contrato:** `1.2.0-admin` (Fase 02 — Diseño congelado antes de implementar en `edisonDev`)  
 > **Base URL:** `/api/v1/admin`  
-> **Seguridad:** Todas las operaciones requieren `Authorization: Bearer <JWT>` con `rol = ADMIN`.
+> **Autenticación:** `Authorization: Bearer <JWT>` con `rol = ADMIN`.
 
 ---
 
-## 1. Dashboard Ejecutivo y Analítica
+## 1. Dashboard Ejecutivo (`P-ADM-01`)
 
 ### `GET /api/v1/admin/dashboard` *(Vigente)*
-
-**Response `200 OK`:**
 ```json
 {
   "gmvTotal": 60466.40,
@@ -26,47 +24,11 @@
   "crecimientoMensualPorcentaje": -60.9,
   "comisionPlataformaEstimada": 2116.32,
   "ingresosTotalesPlataforma": 2963.32,
-  "subordenesPorEstado": {
-    "PENDIENTE_DESPACHO": 5,
-    "EN_PREPARACION": 1,
-    "DESPACHADO": 2,
-    "ENTREGADO": 20,
-    "CANCELADO": 2
-  },
-  "ordenesPorMetodoPago": {
-    "TRANSFERENCIA_B2B": 11,
-    "CREDITO_B2B": 7,
-    "TARJETA_CORPORATIVA": 7
-  },
-  "topProveedores": [
-    {
-      "proveedorId": 1,
-      "razonSocial": "TechNova Mayorista S.A.C.",
-      "ruc": "20608945612",
-      "ventasCount": 23,
-      "montoTotal": 58953.64
-    }
-  ],
-  "ventasMensuales": [
-    {
-      "periodo": "2026-10",
-      "etiqueta": "Oct 26",
-      "gmv": 20830.25,
-      "igv": 3177.50,
-      "ordenesCount": 4,
-      "ticketPromedio": 5207.56,
-      "horasDespachoPromedio": 18.5
-    }
-  ],
-  "ventasPorCategoria": [
-    {
-      "categoria": "Tarjetas Gráficas (GPU)",
-      "unidadesVendidas": 19,
-      "ordenesCount": 5,
-      "montoTotal": 13275.00,
-      "porcentajeParticipacion": 26.6
-    }
-  ],
+  "subordenesPorEstado": { "PENDIENTE_DESPACHO": 5, "EN_PREPARACION": 1, "DESPACHADO": 2, "ENTREGADO": 20, "CANCELADO": 2 },
+  "ordenesPorMetodoPago": { "TRANSFERENCIA_B2B": 11, "CREDITO_B2B": 7, "TARJETA_CORPORATIVA": 7 },
+  "topProveedores": [{ "proveedorId": 1, "razonSocial": "TechNova Mayorista S.A.C.", "ruc": "20608945612", "ventasCount": 23, "montoTotal": 58953.64 }],
+  "ventasMensuales": [{ "periodo": "2026-10", "etiqueta": "Oct 26", "gmv": 20830.25, "igv": 3177.50, "ordenesCount": 4, "ticketPromedio": 5207.56, "horasDespachoPromedio": 18.5 }],
+  "ventasPorCategoria": [{ "categoria": "Tarjetas Gráficas (GPU)", "unidadesVendidas": 19, "ordenesCount": 5, "montoTotal": 13275.00, "porcentajeParticipacion": 26.6 }],
   "totalUsuarios": 7,
   "totalClientes": 3,
   "totalProveedores": 3,
@@ -83,22 +45,14 @@
 
 ---
 
-## 2. Gestión de Proveedores
+## 2. Proveedores y Ficha Corporativa (`P-ADM-05` y `P-ADM-09`)
 
 ### `GET /api/v1/admin/providers` *(Vigente)*
 Retorna `AdminProveedorItemDTO[]`.
 
 ### `PATCH /api/v1/admin/providers/{id}/verify` *(🔧 Modificación `ADM-BUG-02`)*
-
-**Request Body:**
-```json
-{
-  "verificado": true,
-  "destacado": false
-}
-```
-
-**Response `200 OK` (contrato corregido — `totalProductos` calculado real, nunca `0` fijo):**
+**Request:** `{ "verificado": true, "destacado": true }`  
+**Response `200 OK` (con `totalProductos` real):**
 ```json
 {
   "proveedorId": 1,
@@ -107,54 +61,80 @@ Retorna `AdminProveedorItemDTO[]`.
   "ruc": "20608945612",
   "ciudad": "Lima",
   "verificado": true,
-  "destacado": false,
+  "destacado": true,
   "totalProductos": 52,
   "fechaCreacion": "2026-11-16T20:12:18.350464Z"
 }
 ```
 
+### `GET /api/v1/admin/providers/{id}` *(🆕 Nuevo — `P-ADM-09`)*
+**Response `200 OK`:**
+```json
+{
+  "proveedorId": 1,
+  "razonSocial": "TechNova Mayorista S.A.C.",
+  "nombreComercial": "TechNova Hardware B2B",
+  "ruc": "20608945612",
+  "ciudad": "Lima",
+  "direccion": "Av. Los Conquistadores 1234, San Isidro",
+  "telefonoContacto": "+51 987 654 321",
+  "calificacion": 4.85,
+  "verificado": true,
+  "destacado": true,
+  "suscripcionActual": {
+    "plan": "PRO_FACTURACION",
+    "estado": "ACTIVA",
+    "precioMensual": 149.00,
+    "incluyeFacturacionSunat": true,
+    "incluyeGuiaRemision": false
+  },
+  "metricas": {
+    "gmvAcumulado": 58953.64,
+    "subordenesTotales": 23,
+    "subordenesEntregadas": 18,
+    "tiempoPromedioDespachoHoras": 24.5,
+    "totalProductosActivos": 52
+  },
+  "productosRecientes": [
+    {
+      "id": 102,
+      "titulo": "Servidor Dell PowerEdge R450 Xeon Silver 4310 32GB",
+      "categoriaNombre": "Procesadores",
+      "precioUnitarioRef": 500.00,
+      "moneda": "PEN",
+      "estado": "ACTIVO"
+    }
+  ]
+}
+```
+
 ---
 
-## 3. Gestión de Usuarios
+## 3. Usuarios (`P-ADM-06`)
 
 ### `GET /api/v1/admin/users` *(Vigente)*
 Retorna `AdminUsuarioItemDTO[]`.
 
 ### `PATCH /api/v1/admin/users/{id}/status` *(🔧 Alineación `ADM-BUG-01`)*
-
-**Request Body:**
+**Request:**
 ```json
 {
   "estado": "BLOQUEADO",
-  "motivo": "RUC no validado ante SUNAT"
+  "motivo": "RUC observado por administración"
 }
 ```
-* **Valores válidos para `estado` (`EstadoUsuario`):** `"ACTIVO"` | `"INACTIVO"` | `"BLOQUEADO"`.
-* **Invariante de seguridad:** Si el usuario objetivo tiene `rol == "ADMIN"`, retorna `400 Bad Request` (`"No se puede bloquear una cuenta de administrador."`).
-
-**Response `200 OK`:**
-```json
-{
-  "id": 4,
-  "nombre": "Comercial Tech MYPE S.A.C.",
-  "correo": "compras@comercialtech.pe",
-  "rol": "CLIENTE",
-  "estado": "BLOQUEADO",
-  "fechaRegistro": "2026-11-16T15:12:37Z",
-  "ultimoAcceso": null
-}
-```
+* **Enum válido (`EstadoUsuario`):** `"ACTIVO"` | `"INACTIVO"` | `"BLOQUEADO"`.
+* **Regla:** Bloquear cuenta con `rol == "ADMIN"` responde `400 Bad Request`.
 
 ---
 
-## 4. Suscripciones SaaS de Facturación SUNAT
+## 4. Suscripciones SaaS SUNAT (`P-ADM-03`)
 
 ### `GET /api/v1/admin/subscriptions` *(Vigente)*
-Retorna `SuscripcionItemDTO[]` (1 registro único por proveedor).
+Retorna `SuscripcionItemDTO[]`.
 
 ### `POST /api/v1/admin/subscriptions` *(🔧 Modificación `ADM-BUG-03`)*
-
-**Request Body:**
+**Request:**
 ```json
 {
   "proveedorId": 1,
@@ -162,95 +142,36 @@ Retorna `SuscripcionItemDTO[]` (1 registro único por proveedor).
   "estado": "ACTIVA"
 }
 ```
-* **Planes y capacidades acordadas:**
-  - `BASICO_CATALOGO` → `precioMensual: 0.00`, `incluyeFacturacionSunat: false`, `incluyeGuiaRemision: false`
-  - `PRO_FACTURACION` → `precioMensual: 149.00`, `incluyeFacturacionSunat: true`, `incluyeGuiaRemision: false`
-  - `ENTERPRISE_SUNAT` → `precioMensual: 349.00`, `incluyeFacturacionSunat: true`, `incluyeGuiaRemision: true`
-* **Estados válidos:** `"ACTIVA"` | `"PRUEBA"` | `"VENCIDA"` | `"CANCELADA"`.
-
-**Response `200 OK`:**
-```json
-{
-  "id": 1,
-  "proveedorId": 1,
-  "proveedorRazonSocial": "TechNova Mayorista S.A.C.",
-  "proveedorRuc": "20608945612",
-  "plan": "PRO_FACTURACION",
-  "precioMensual": 149.00,
-  "moneda": "PEN",
-  "estado": "ACTIVA",
-  "incluyeFacturacionSunat": true,
-  "incluyeGuiaRemision": false,
-  "fechaInicio": "2026-11-30T16:40:00Z",
-  "fechaVencimiento": "2026-12-30T16:40:00Z"
-}
-```
+* **Matriz de capacidades:**
+  - `BASICO_CATALOGO`: `precioMensual: 0.00`, `incluyeFacturacionSunat: false`, `incluyeGuiaRemision: false`
+  - `PRO_FACTURACION`: `precioMensual: 149.00`, `incluyeFacturacionSunat: true`, `incluyeGuiaRemision: false`
+  - `ENTERPRISE_SUNAT`: `precioMensual: 349.00`, `incluyeFacturacionSunat: true`, `incluyeGuiaRemision: true`
 
 ---
 
-## 5. Moderación Global de Productos
+## 5. Moderación de Productos (`P-ADM-04`)
 
-### `GET /api/v1/admin/products?search=&page=0&size=12` *(🔧 Mejora `ADM-GAP-01`)*
-
-**Response `200 OK` (`ProductoPaginadoResponseDTO`):**
-```json
-{
-  "contenido": [
-    {
-      "id": 102,
-      "titulo": "Servidor Dell PowerEdge R450 Xeon Silver 4310 32GB",
-      "categoriaNombre": "Procesadores",
-      "modeloComercial": "DISTRIBUIDOR_OFICIAL",
-      "tipoFormato": "Unidad Corporativa",
-      "unidadesPorPaquete": "1 unidad",
-      "precioUnitarioRef": 500.00,
-      "precioTotalRef": 500.00,
-      "moneda": "PEN",
-      "estado": "ACTIVO",
-      "proveedorRazonSocial": "TechNova Mayorista S.A.C."
-    }
-  ],
-  "pagina": 0,
-  "tamano": 12,
-  "totalElementos": 102,
-  "totalPaginas": 9,
-  "esUltima": false
-}
-```
+### `GET /api/v1/admin/products?search=&categoriaId=&estado=&page=0&size=12` *(🔧 Mejora `ADM-GAP-01`)*
+**Response `200 OK`:** incluye `proveedorRazonSocial` en cada elemento de `contenido`.
 
 ### `PATCH /api/v1/admin/products/{id}/status` *(🔧 Mejora `ADM-GAP-01`)*
-
-**Request Body:**
+**Request:**
 ```json
 {
   "estado": "OCULTO_POR_ADMIN",
-  "motivo": "Precio referencial inconsistente con catálogo mayorista"
+  "motivo": "Publicación duplicada o precio fuera de rango"
 }
 ```
-* **Valores válidos para `estado` (`EstadoProducto`):** `"ACTIVO"` | `"OCULTO_POR_ADMIN"` | `"DESHABILITADO_POR_PROVEEDOR"`.
-* `motivo` es opcional (`String`, máx. 255 caracteres).
-
-**Response `200 OK`:**
-```json
-{
-  "id": 102,
-  "uuid": "550e8400-e29b-41d4-a716-446655440000",
-  "estadoAnterior": "ACTIVO",
-  "nuevoEstado": "OCULTO_POR_ADMIN",
-  "mensaje": "El producto ha sido ocultado por un administrador",
-  "fechaActualizacion": "2026-11-30T16:45:00Z"
-}
-```
+* **Enum válido (`EstadoProducto`):** `"ACTIVO"` | `"OCULTO_POR_ADMIN"` | `"DESHABILITADO_POR_PROVEEDOR"`.
 
 ---
 
-## 6. Órdenes Globales y Detalle de Auditoría
+## 6. Órdenes Globales y Detalle Split Order (`P-ADM-07` y `P-ADM-08`)
 
 ### `GET /api/v1/admin/orders` *(Vigente)*
 Retorna `AdminOrdenItemDTO[]`.
 
-### `GET /api/v1/admin/orders/{ordenId}` *(🆕 Propuesto `ADM-GAP-03`)*
-
+### `GET /api/v1/admin/orders/{ordenId}` *(🆕 Nuevo — `P-ADM-08`)*
 **Response `200 OK`:**
 ```json
 {
@@ -270,11 +191,15 @@ Retorna `AdminOrdenItemDTO[]`.
     {
       "subordenId": 11,
       "numeroComprobante": "F001-00000011",
+      "tipoComprobante": "FACTURA",
       "proveedorNombre": "TechNova Mayorista S.A.C.",
       "estado": "ENTREGADO",
+      "subtotal": 208.50,
+      "igv": 37.53,
       "total": 246.03,
       "items": [
         {
+          "productoId": 1,
           "productoTitulo": "Memoria RAM Kingston Fury Beast 16GB DDR5",
           "cantidad": 2,
           "precioUnitario": 104.25,
@@ -288,21 +213,95 @@ Retorna `AdminOrdenItemDTO[]`.
 
 ---
 
-## 7. Exportación de Reportes CSV *(Vigentes)*
+## 7. Gestión de Categorías y Subcategorías (`P-ADM-10`) *(🆕 Nuevos)*
 
-| Endpoint | Content-Type | Archivo Descargado |
-| :--- | :--- | :--- |
-| `GET /api/v1/admin/reports/executive.csv` | `text/csv; charset=UTF-8` | `compunex-reporte-ejecutivo.csv` |
-| `GET /api/v1/admin/reports/orders.csv` | `text/csv; charset=UTF-8` | `compunex-ordenes-b2b.csv` |
-| `GET /api/v1/admin/reports/subscriptions.csv` | `text/csv; charset=UTF-8` | `compunex-suscripciones-saas.csv` |
+### `POST /api/v1/admin/categories`
+**Request:**
+```json
+{
+  "id": "networking",
+  "nombre": "Redes y Switches",
+  "icono": "Wifi",
+  "descripcion": "Switches administrables, routers empresariales y puntos de acceso Wi-Fi 6/7",
+  "subcategorias": ["Switches PoE", "Routers Corporativos", "Access Points"]
+}
+```
+**Response `201 Created`:** objeto `CategoriaResponseDTO` creado.
+
+### `PUT /api/v1/admin/categories/{id}`
+**Request:** mismo payload sin cambiar `id`. **Response `200 OK`:** categoría actualizada.
+
+### `PATCH /api/v1/admin/categories/{id}/status`
+**Request:** `{ "estado": "ACTIVA" }` (`"ACTIVA"` | `"INACTIVA"`).  
+**Regla:** Si se intenta desactivar con productos activos sin confirmación o se intenta borrar físicamente, responde `409 Conflict`.
 
 ---
 
-## 8. Matriz de Errores Estándar
+## 8. Bitácora de Auditoría (`P-ADM-11`) *(🆕 Nuevos)*
 
-| Código HTTP | Escenario | Ejemplo de Respuesta |
-| :---: | :--- | :--- |
-| `400` | Estado inválido o intento de bloquear un `ADMIN` | `{ "status": 400, "message": "No se puede bloquear una cuenta de administrador." }` |
-| `401` | Sin cabecera `Authorization: Bearer ...` o JWT expirado | `{ "status": 401, "message": "No autenticado" }` |
-| `403` | Usuario autenticado con `ROLE_CLIENTE` o `ROLE_PROVEEDOR` | `{ "status": 403, "message": "Acceso denegado" }` |
-| `404` | ID inexistente (`proveedor`, `usuario`, `orden`, `producto`) | `{ "status": 404, "message": "Proveedor no encontrado: 999" }` |
+### `GET /api/v1/admin/audit-logs?accion=&usuario=&resultado=&page=0&size=20`
+**Response `200 OK`:**
+```json
+{
+  "contenido": [
+    {
+      "id": 45,
+      "timestamp": "2026-11-30T16:45:10Z",
+      "ip": "127.0.0.1",
+      "usuario": "admin@compunex.com",
+      "accion": "ADMIN_PRODUCT_MODERATION",
+      "metodo": "AdminProductoServiceImpl.cambiarEstadoPublicacionAdmin(..)",
+      "resultado": "OK",
+      "duracionMs": 14
+    }
+  ],
+  "pagina": 0,
+  "tamano": 20,
+  "totalElementos": 45,
+  "totalPaginas": 3,
+  "esUltima": false
+}
+```
+
+### `GET /api/v1/admin/reports/audit.csv`
+Retorna `text/csv; charset=UTF-8` (`compunex-auditoria-sistema.csv`).
+
+---
+
+## 9. Configuración Comercial de Plataforma (`P-ADM-12`) *(🆕 Nuevos)*
+
+### `GET /api/v1/admin/settings` y `PUT /api/v1/admin/settings`
+**Payload JSON (Request/Response `200 OK`):**
+```json
+{
+  "igvPorcentaje": 18.0,
+  "comisionMarketplacePorcentaje": 3.5,
+  "tipoCambioUsdPen": 3.75,
+  "tarifaPlanBasico": 0.00,
+  "tarifaPlanPro": 149.00,
+  "tarifaPlanEnterprise": 349.00,
+  "bannerAvisoGlobal": "",
+  "modoMantenimientoInformativo": false,
+  "fechaActualizacion": "2026-11-30T17:00:00Z"
+}
+```
+
+---
+
+## 10. Reportes CSV Vigentes (`P-ADM-02`)
+
+* `GET /api/v1/admin/reports/executive.csv` → `compunex-reporte-ejecutivo.csv`
+* `GET /api/v1/admin/reports/orders.csv` → `compunex-ordenes-b2b.csv`
+* `GET /api/v1/admin/reports/subscriptions.csv` → `compunex-suscripciones-saas.csv`
+
+---
+
+## 11. Catálogo de Errores HTTP
+
+| Código | Causa |
+| :---: | :--- |
+| `400 Bad Request` | Validación `@Valid`, enum inválido (`SUSPENDIDO`) o intento de bloquear un `ADMIN`. |
+| `401 Unauthorized` | Token JWT ausente o expirado. |
+| `403 Forbidden` | Usuario con rol `CLIENTE` o `PROVEEDOR`. |
+| `404 Not Found` | ID de recurso inexistente. |
+| `409 Conflict` | Operación bloqueada por integridad referencial (ej. categoría duplicada o con productos activos). |
