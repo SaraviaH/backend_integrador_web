@@ -48,8 +48,9 @@ flowchart TD
 | **Sprint-F09** | Nuevas Pantallas `P-ADM-11` Auditoría (`/admin/audit`), `P-ADM-12` Configuración (`/admin/settings`) + CSV auditoría en `P-ADM-02` | `F01` | ⬜ Pendiente | [`SPEC.md`](02_Frontend/.sprints/Sprint-F09_Auditoria_y_Configuracion_Plataforma/SPEC.md) |
 | **Sprint-F_Audit** | **Gate 2 Front-end:** `ng build` 0 errores + 15/15 pantallas validadas (claro/oscuro/responsive) | `F01..F09` | ⬜ Pendiente | [`SPEC.md`](02_Frontend/.sprints/Sprint-F_Audit_Gate2/SPEC.md) |
 
-### Convergencia Final (`.sprints_generales/`)
+### Convergencia y Cierre General (`.sprints_generales/`)
 
 | Sprint | Entregable Clave | Dependencia | Estado | SPEC |
 | :---: | :--- | :---: | :---: | :--- |
-| **Sprint-G_Final** | Integración E2E Front Real ↔ Back Real ↔ MySQL + Smoke Tests de 15 pantallas + Cero Regresiones | `Gate 1` + `Gate 2` | ⬜ Pendiente | [`SPEC.md`](.sprints_generales/Sprint-G_Final_Admin_E2E/SPEC.md) |
+| **Sprint-G01** | Cierre Sistema General: perfiles `dev`/`prod`, `README.md` MySQL, `PUT /providers/me/profile` y Postman | Ninguna | ⬜ Pendiente | [`SPEC.md`](.sprints_generales/Sprint-G01_Cierre_Sistema_General/SPEC.md) |
+| **Sprint-G_Final** | Integración E2E Front Real ↔ Back Real ↔ MySQL + Smoke Tests de 15 pantallas + Cero Regresiones | `G01` + `Gate 1` + `Gate 2` | ⬜ Pendiente | [`SPEC.md`](.sprints_generales/Sprint-G_Final_Admin_E2E/SPEC.md) |
