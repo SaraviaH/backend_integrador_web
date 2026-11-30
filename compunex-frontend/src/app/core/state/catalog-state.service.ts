@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { CatalogApiService } from '../services/catalog-api.service';
+import { AuthStateService } from './auth-state.service';
 import { ProductCard, CatalogFilterParams } from '../models/catalog.model';
 import { environment } from '../../../environments/environment';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
@@ -9,6 +10,7 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 })
 export class CatalogStateService {
   private readonly catalogApi = inject(CatalogApiService);
+  private readonly authState = inject(AuthStateService);
 
   // Filtros reactivos con Signals
   public readonly searchTerm = signal<string>('');
@@ -117,7 +119,8 @@ export class CatalogStateService {
     this.catalogApi.getProducts(filter).subscribe({
       next: (res) => {
         this.isLoading.set(false);
-        const items = res.content || res.contenido || [];
+        const rawItems = res.content || res.contenido || [];
+        const items = rawItems.filter(p => !this.authState.isOwnProduct(p.proveedorId));
         const total = res.totalElements ?? res.totalElementos ?? items.length;
         const pages = res.totalPages ?? res.totalPaginas ?? Math.ceil(total / this.pageSize());
 

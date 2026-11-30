@@ -142,6 +142,7 @@ export class AuthApiService {
           map(prov => ({
             ...baseProfile,
             usuarioId: prov.usuarioId,
+            proveedorId: prov.proveedorId,
             ruc: prov.identificacionFiscal,
             razonSocial: prov.razonSocial,
             nombreComercial: prov.nombreComercial,

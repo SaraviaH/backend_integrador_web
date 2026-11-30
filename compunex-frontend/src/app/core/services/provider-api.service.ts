@@ -167,7 +167,11 @@ export class ProviderApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.useMock ? environment.mockApiUrl : environment.apiUrl;
 
-  public getDashboardOverview(): Observable<{ metrics: ProviderMetrics; recentSales: ProviderSaleItem[] }> {
+  public getDashboardOverview(): Observable<{
+    metrics: ProviderMetrics;
+    recentSales: ProviderSaleItem[];
+    myProducts: ProviderProductItem[];
+  }> {
     if (!environment.useMock) {
       return forkJoin({
         products: this.getMyCatalog(0, 100),
@@ -196,7 +200,8 @@ export class ProviderApiService {
               productosPublicados: products.totalElements ?? prodList.length,
               valorInventario
             },
-            recentSales: salesList.slice(0, 5)
+            recentSales: salesList.slice(0, 5),
+            myProducts: prodList.slice(0, 8)
           };
         })
       );
@@ -206,11 +211,13 @@ export class ProviderApiService {
       metrics: this.http.get<ProviderMetrics>(`${this.baseUrl}/providers/me/metrics`).pipe(
         catchError(() => of(this.getFallbackMetrics()))
       ),
-      sales: this.getMySales(0, 5)
+      sales: this.getMySales(0, 5),
+      products: this.getMyCatalog(0, 8)
     }).pipe(
-      map(({ metrics, sales }) => ({
+      map(({ metrics, sales, products }) => ({
         metrics,
-        recentSales: (sales.content || []).slice(0, 5)
+        recentSales: (sales.content || []).slice(0, 5),
+        myProducts: (products.content || []).slice(0, 8)
       }))
     );
   }

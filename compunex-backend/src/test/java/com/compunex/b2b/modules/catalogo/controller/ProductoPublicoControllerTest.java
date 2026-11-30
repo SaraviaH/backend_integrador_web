@@ -22,6 +22,7 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -108,5 +109,47 @@ class ProductoPublicoControllerTest {
 
         mockMvc.perform(get("/api/v1/products/{id}", eliminado.getId()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void listarProductosPublicos_ocultaProductosPropiosDelProveedorAutenticado() throws Exception {
+        PerfilProveedor proveedor = perfilProveedorRepository.findAll().stream().findFirst().orElseThrow();
+        Categoria categoria = categoriaRepository.findAll().stream()
+                .filter(c -> c.getEstado() == EstadoCategoria.ACTIVA)
+                .findFirst()
+                .orElseThrow();
+
+        Producto propio = new Producto();
+        propio.setUuid(UUID.randomUUID());
+        propio.setProveedor(proveedor);
+        propio.setCategoria(categoria);
+        propio.setTitulo("Servidor Propio Exclusivo Proveedor");
+        propio.setDescripcion("Debe ocultarse para su propio dueño");
+        propio.setModeloComercial(ModeloComercial.values()[0]);
+        propio.setTipoFormato("Caja");
+        propio.setUnidadesPorPaquete("1");
+        propio.setPedidoMinimo("1");
+        propio.setPrecioUnitarioRef(new BigDecimal("4990.00"));
+        propio.setPrecioTotalRef(new BigDecimal("4990.00"));
+        propio.setMoneda("PEN");
+        propio.setEstado(EstadoProducto.ACTIVO);
+        productoRepository.save(propio);
+
+        // Usuario anónimo sí lo ve en el catálogo público
+        mockMvc.perform(get("/api/v1/products")
+                        .param("search", "Servidor Propio Exclusivo")
+                        .param("page", "0")
+                        .param("size", "12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[*].titulo", hasItem("Servidor Propio Exclusivo Proveedor")));
+
+        // El propio proveedor autenticado NO debe verlo en el catálogo público
+        mockMvc.perform(get("/api/v1/products")
+                        .with(user(proveedor.getUsuario().getCorreo()).roles("PROVEEDOR"))
+                        .param("search", "Servidor Propio Exclusivo")
+                        .param("page", "0")
+                        .param("size", "12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[*].titulo", not(hasItem("Servidor Propio Exclusivo Proveedor"))));
     }
 }

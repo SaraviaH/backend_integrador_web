@@ -3,9 +3,10 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ProviderApiService } from '../../../core/services/provider-api.service';
 import { AuthStateService } from '../../../core/state/auth-state.service';
-import { ProviderMetrics, ProviderSaleItem } from '../../../core/models/provider.model';
+import { ProviderMetrics, ProviderProductItem, ProviderSaleItem } from '../../../core/models/provider.model';
 import { ProviderKpiCardsComponent } from './kpi-cards/provider-kpi-cards.component';
 import { ProviderRecentSalesComponent } from './recent-sales/provider-recent-sales.component';
+import { CurrencySymbolPipe } from '../../../shared/pipes/currency-symbol.pipe';
 
 @Component({
   selector: 'app-provider-dashboard',
@@ -14,7 +15,8 @@ import { ProviderRecentSalesComponent } from './recent-sales/provider-recent-sal
     CommonModule,
     RouterModule,
     ProviderKpiCardsComponent,
-    ProviderRecentSalesComponent
+    ProviderRecentSalesComponent,
+    CurrencySymbolPipe
   ],
   template: `
     <div class="space-y-7">
@@ -156,6 +158,118 @@ import { ProviderRecentSalesComponent } from './recent-sales/provider-recent-sal
           </a>
         </div>
 
+        <!-- Mis Publicaciones en el Dashboard -->
+        <section
+          class="bg-white dark:bg-[#0F3043] rounded-2xl border border-[#CFE4EE] dark:border-[#1D4960] p-6 shadow-sm space-y-5"
+          aria-labelledby="my-publications-heading"
+          data-testid="provider-dashboard-publications"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E1F2FA] dark:border-[#1D4960]">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="my-publications-heading" class="text-base font-black text-[#04202E] dark:text-[#F2F9FC] font-display">
+                  Mis Publicaciones
+                </h2>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E1F2FA] dark:bg-[#0A2535] text-[#0F5E83] dark:text-[#98D5EE] border border-[#98D5EE]/60 dark:border-[#1D4960]">
+                  {{ metrics()?.productosPublicados ?? myProducts().length }} en catálogo
+                </span>
+              </div>
+              <p class="text-xs text-[#527588] dark:text-[#B8DFEF] mt-0.5">
+                Tus productos publicados se gestionan aquí y permanecen ocultos en el catálogo público para evitar auto-compras.
+              </p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <a
+                routerLink="/panel/products"
+                class="px-3.5 py-2 rounded-xl border border-[#CFE4EE] dark:border-[#1D4960] text-xs font-bold text-[#0F5E83] dark:text-[#98D5EE] hover:border-[#1786B4] dark:hover:border-[#4FB3DA] transition-colors"
+              >
+                Ver todas
+              </a>
+              <a
+                routerLink="/panel/products/new"
+                class="px-3.5 py-2 rounded-xl bg-[#1786B4] hover:bg-[#0F5E83] text-white text-xs font-bold transition-colors"
+              >
+                + Nueva publicación
+              </a>
+            </div>
+          </div>
+
+          @if (myProducts().length === 0) {
+            <div class="rounded-2xl bg-[#F4F9FC] dark:bg-[#0A2535] border border-dashed border-[#CFE4EE] dark:border-[#1D4960] p-8 text-center space-y-3">
+              <p class="text-sm font-bold text-[#04202E] dark:text-[#F2F9FC]">Aún no tienes publicaciones registradas</p>
+              <p class="text-xs text-[#527588] dark:text-[#B8DFEF] max-w-md mx-auto">
+                Publica tu primer producto mayorista para que las empresas compradoras puedan encontrarlo en el catálogo B2B.
+              </p>
+              <a
+                routerLink="/panel/products/new"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1786B4] hover:bg-[#0F5E83] text-white text-xs font-bold transition-colors"
+              >
+                Publicar primer producto
+              </a>
+            </div>
+          } @else {
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              @for (prod of myProducts(); track prod.id) {
+                <article class="rounded-2xl border border-[#CFE4EE] dark:border-[#1D4960] bg-[#F4F9FC]/60 dark:bg-[#0A2535] p-4 flex flex-col justify-between gap-3 hover:border-[#1786B4] dark:hover:border-[#4FB3DA] transition-all">
+                  <div class="space-y-2.5">
+                    <div class="aspect-[4/3] rounded-xl bg-white dark:bg-[#0F3043] border border-[#E1F2FA] dark:border-[#1D4960] p-2.5 relative overflow-hidden">
+                      <img
+                        [src]="prod.imagenUrl"
+                        [alt]="prod.nombre"
+                        class="w-full h-full object-contain"
+                        loading="lazy"
+                      />
+                      <span
+                        class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold border"
+                        [ngClass]="prod.activo
+                          ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'"
+                      >
+                        {{ prod.activo ? 'Activo' : 'Pausado' }}
+                      </span>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 text-[10px] text-[#527588] dark:text-[#98D5EE]">
+                      <span class="truncate font-semibold">{{ prod.categoriaNombre }}</span>
+                      <span class="font-mono shrink-0">{{ prod.sku }}</span>
+                    </div>
+
+                    <h3 class="text-xs font-bold text-[#04202E] dark:text-[#F2F9FC] line-clamp-2 min-h-[2rem]" [title]="prod.nombre">
+                      {{ prod.nombre }}
+                    </h3>
+
+                    <div class="flex items-baseline justify-between gap-2 pt-1">
+                      <span class="text-sm font-black font-mono text-[#1786B4] dark:text-[#4FB3DA]">
+                        {{ prod.moneda | currencySymbol }} {{ prod.precioUnitario | number:'1.2-2' }}
+                      </span>
+                      @if (prod.stock != null) {
+                        <span class="text-[10px] font-semibold text-[#527588] dark:text-[#B8DFEF]">
+                          Stock: {{ prod.stock }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[#E1F2FA] dark:border-[#1D4960]">
+                    <a
+                      [routerLink]="['/panel/products', prod.id]"
+                      class="py-1.5 px-2.5 rounded-lg border border-[#CFE4EE] dark:border-[#1D4960] bg-white dark:bg-[#0F3043] hover:border-[#1786B4] text-[#04202E] dark:text-[#F2F9FC] text-[11px] font-semibold text-center transition-colors"
+                    >
+                      Ver detalle
+                    </a>
+                    <a
+                      [routerLink]="['/panel/products', prod.id, 'edit']"
+                      class="py-1.5 px-2.5 rounded-lg bg-[#1786B4] hover:bg-[#0F5E83] text-white text-[11px] font-semibold text-center transition-colors"
+                    >
+                      Editar
+                    </a>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+
         <app-provider-recent-sales [sales]="recentSales()" />
       }
 
@@ -168,6 +282,7 @@ export class ProviderDashboardComponent implements OnInit {
 
   public readonly metrics = signal<ProviderMetrics | null>(null);
   public readonly recentSales = signal<ProviderSaleItem[]>([]);
+  public readonly myProducts = signal<ProviderProductItem[]>([]);
   public readonly isLoading = signal<boolean>(true);
   public readonly hasError = signal<boolean>(false);
 
@@ -183,6 +298,7 @@ export class ProviderDashboardComponent implements OnInit {
       next: (overview) => {
         this.metrics.set(overview.metrics);
         this.recentSales.set(overview.recentSales);
+        this.myProducts.set(overview.myProducts);
         this.isLoading.set(false);
       },
       error: () => {

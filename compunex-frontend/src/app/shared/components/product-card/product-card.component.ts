@@ -4,6 +4,7 @@ import { RouterModule } from '@angular/router';
 import { ProductCard } from '../../../core/models/catalog.model';
 import { BubbleButtonDirective } from '../../directives/bubble-button.directive';
 import { ActionTracker } from '../../../core/state/action-state.util';
+import { AuthStateService } from '../../../core/state/auth-state.service';
 import { CartStateService } from '../../../core/state/cart-state.service';
 import { CurrencySymbolPipe } from '../../pipes/currency-symbol.pipe';
 
@@ -97,42 +98,52 @@ import { CurrencySymbolPipe } from '../../pipes/currency-symbol.pipe';
         >
           Ver ficha
         </a>
-        <button
-          type="button"
-          (click)="onAdd()"
-          [disabled]="product.stockDisponible === 0 || action.isLoading('add')"
-          appBubbleButton
-          class="py-2.5 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors disabled:cursor-not-allowed"
-          [ngClass]="action.isSuccess('add')
-            ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-            : (product.stockDisponible === 0
-              ? 'bg-slate-200 dark:bg-brand-dark-border text-slate-400 dark:text-brand-ice/60'
-              : 'bg-brand-primary hover:bg-brand-petrol text-white disabled:opacity-75')"
-        >
-          @if (action.isLoading('add')) {
-            <svg class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-            </svg>
-            <span>Agregando...</span>
-          } @else if (action.isSuccess('add')) {
-            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-            </svg>
-            <span>Agregado</span>
-          } @else {
-            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-            <span>{{ product.stockDisponible === 0 ? 'Sin stock' : 'Agregar' }}</span>
-          }
-        </button>
+        @if (isOwnProduct) {
+          <a
+            [routerLink]="['/panel/products', product.id]"
+            class="py-2.5 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors bg-[#0F5E83] hover:bg-[#0A3C55] text-white text-center"
+          >
+            <span>Gestionar</span>
+          </a>
+        } @else {
+          <button
+            type="button"
+            (click)="onAdd()"
+            [disabled]="product.stockDisponible === 0 || action.isLoading('add')"
+            appBubbleButton
+            class="py-2.5 px-3 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors disabled:cursor-not-allowed"
+            [ngClass]="action.isSuccess('add')
+              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+              : (product.stockDisponible === 0
+                ? 'bg-slate-200 dark:bg-brand-dark-border text-slate-400 dark:text-brand-ice/60'
+                : 'bg-brand-primary hover:bg-brand-petrol text-white disabled:opacity-75')"
+          >
+            @if (action.isLoading('add')) {
+              <svg class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              <span>Agregando...</span>
+            } @else if (action.isSuccess('add')) {
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Agregado</span>
+            } @else {
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+              <span>{{ product.stockDisponible === 0 ? 'Sin stock' : 'Agregar' }}</span>
+            }
+          </button>
+        }
       </div>
 
     </article>
   `
 })
 export class ProductCardComponent implements OnDestroy {
+  private readonly authState = inject(AuthStateService);
   private readonly cartState = inject(CartStateService);
 
   @Input({ required: true }) product!: ProductCard;
@@ -140,12 +151,16 @@ export class ProductCardComponent implements OnDestroy {
 
   public readonly action = new ActionTracker<'add'>();
 
+  public get isOwnProduct(): boolean {
+    return this.authState.isOwnProduct(this.product?.proveedorId);
+  }
+
   public ngOnDestroy(): void {
     this.action.clearAll();
   }
 
   public onAdd(): void {
-    if (this.product.stockDisponible === 0 || this.action.isSuccess('add')) {
+    if (this.isOwnProduct || this.product.stockDisponible === 0 || this.action.isSuccess('add')) {
       return;
     }
     if (!this.action.start('add')) {
