@@ -34,7 +34,7 @@ import { AuthStateService } from '../../core/state/auth-state.service';
             <img
               src="/images/compunex-icon.png"
               alt="COMPUNEX B2B"
-              class="w-9 h-9 rounded-xl object-contain bg-[#04202E]/80 p-0.5 border border-[#4FB3DA]/25 shadow-md shrink-0"
+              class="w-9 h-9 rounded-xl object-cover border border-[#4FB3DA]/35 shadow-md shrink-0"
             />
             <div class="min-w-0">
               <h2 class="text-base font-extrabold text-white tracking-tight leading-tight truncate">COMPUNEX</h2>
