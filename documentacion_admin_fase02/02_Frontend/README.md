@@ -1,4 +1,4 @@
-# README Maestro de Pantallas — Módulo Administrador (`12 Pantallas`)
+# README Maestro de Pantallas — Módulo Administrador (`13 Pantallas`)
 
 > **Fase:** 02. Diseño (Frontend y Atomic Design)  
 > **Ruta raíz:** `/admin` (protegida por `roleGuard(['ROLE_ADMIN'])`)  
@@ -6,13 +6,13 @@
 
 ---
 
-## 1. Inventario Completo de Pantallas del Administrador (`12`)
+## 1. Inventario Completo de Pantallas del Administrador (`13`)
 
 | # | Código | Ruta Angular | Pantalla | Estado |
 | :---: | :---: | :--- | :--- | :---: |
 | **1** | `P-ADM-01` | `/admin/dashboard` | **Dashboard y Gráficas** | ✅ Implementada *(con mejoras diseñadas)* |
 | **2** | `P-ADM-02` | `/admin/reports` | **Centro de Reportes** | ✅ Implementada *(con mejoras diseñadas)* |
-| **3** | `P-ADM-03` | `/admin/subscriptions` | **Suscripciones SaaS** | 🔧 Implementada *(corregir GRE + filtros)* |
+| **3** | `P-ADM-03` | `/admin/subscriptions` | **Suscripciones SaaS (Simulado)** | 🔧 Implementada *(solo simulación comercial SUNAT/GRE + filtros; no integración real)* |
 | **4** | `P-ADM-04` | `/admin/products` | **Moderar Productos** | 🔧 Implementada *(agregar proveedor + motivo)* |
 | **5** | `P-ADM-05` | `/admin/providers` | **Directorio de Proveedores** | 🔧 Implementada *(corregir conteo + filtros)* |
 | **6** | `P-ADM-06` | `/admin/users` | **Gestión de Usuarios** | 🔴 Implementada *(corregir enum `BLOQUEADO`)* |
@@ -22,6 +22,7 @@
 | **10** | `P-ADM-10` | `/admin/categories` | **Categorías y Subcategorías** | 🆕 Diseñada (Nueva) |
 | **11** | `P-ADM-11` | `/admin/audit` | **Bitácora de Auditoría y Seguridad** | 🆕 Diseñada (Nueva) |
 | **12** | `P-ADM-12` | `/admin/settings` | **Configuración Comercial de Plataforma** | 🆕 Diseñada (Nueva) |
+| **13** | `P-ADM-13` | `/admin/provider-applications` | **Aprobación de Nuevos Proveedores** | 🆕 Diseñada (Nueva) |
 
 ---
 
@@ -72,11 +73,12 @@
 * **Puede hacer:** Exportar archivos CSV compatibles con Excel e imprimir reporte gerencial PDF.
 * **No puede hacer:** Modificar datos desde la vista de reportes.
 
-### `P-ADM-03` · Suscripciones SaaS (`/admin/subscriptions`)
+### `P-ADM-03` · Suscripciones SaaS — Simulación Comercial (`/admin/subscriptions`)
+* **Alcance explícito:** **Módulo estrictamente simulado** (no implementa integración real con SUNAT ni pasarela real de suscripciones recurrentes). Sirve para demostrar el modelo de negocio SaaS y la proyección de MRR.
 * **APIs:** `GET /api/v1/admin/subscriptions`, `POST /api/v1/admin/subscriptions`.
-* **Contenido:** Indicador MRR total · 3 tarjetas comparativas de planes (`Básico S/ 0`, `Pro S/ 149`, `Enterprise S/ 349`) · Filtro por plan/estado *(mejora)* · Tabla editable por proveedor (`Plan`, `Estado`, `Tarifa`, badges `SUNAT`/`GRE`, `Vencimiento`, botón `Guardar`).
-* **Puede hacer:** Cambiar plan y estado de suscripción de cualquier proveedor; habilitar/revocar acceso a facturación SUNAT y GRE.
-* **No puede hacer:** Eliminar historial de suscripciones ni crear cobros con tarjeta del proveedor.
+* **Contenido:** Indicador MRR simulado · 3 tarjetas comparativas de planes (`Básico S/ 0`, `Pro S/ 149`, `Enterprise S/ 349`) · Filtro por plan/estado *(mejora)* · Tabla editable por proveedor (`Plan`, `Estado`, `Tarifa`, badges simulados `SUNAT`/`GRE`, `Vencimiento`, botón `Guardar`).
+* **Puede hacer:** Simular asignación/cambio de plan y estado comercial del proveedor.
+* **No puede hacer:** Ejecutar cobros reales con tarjeta, emitir comprobantes ante SUNAT real ni eliminar historial de suscripciones.
 
 ### `P-ADM-04` · Moderar Productos (`/admin/products`)
 * **APIs:** `GET /api/v1/admin/products`, `PATCH /api/v1/admin/products/{id}/status`.
@@ -128,9 +130,15 @@
 
 ### `P-ADM-12` · Configuración Comercial de Plataforma (`/admin/settings`) *(🆕 Nueva)*
 * **APIs:** `GET /api/v1/admin/settings`, `PUT /api/v1/admin/settings`.
-* **Contenido:** Formulario reactivo agrupado en 3 tarjetas: (1) Parámetros Fiscales y Financieros (IGV `%`, comisión marketplace `%`, tipo de cambio USD→PEN), (2) Tarifas Oficiales de Planes SaaS (`BASICO_CATALOGO`, `PRO_FACTURACION`, `ENTERPRISE_SUNAT`), (3) Operación del Portal (mensaje de aviso global / modo mantenimiento informativo).
-* **Puede hacer:** Actualizar parámetros comerciales de referencia para nuevos cálculos y nuevas suscripciones.
+* **Contenido:** Formulario reactivo agrupado en 3 tarjetas: (1) Parámetros Fiscales y Financieros (IGV `%`, comisión marketplace `%`, tipo de cambio USD→PEN), (2) Tarifas Oficiales Simuladas de Planes SaaS (`BASICO_CATALOGO`, `PRO_FACTURACION`, `ENTERPRISE_SUNAT`), (3) Operación del Portal (mensaje de aviso global / modo mantenimiento informativo).
+* **Puede hacer:** Actualizar parámetros comerciales de referencia para nuevos cálculos y simulaciones.
 * **No puede hacer:** Alterar retroactivamente órdenes o facturas ya emitidas ni modificar secretos JWT o credenciales de BD.
+
+### `P-ADM-13` · Aprobación de Nuevos Proveedores (`/admin/provider-applications`) *(🆕 Nueva)*
+* **APIs:** `GET /api/v1/admin/provider-applications`, `PATCH /api/v1/admin/provider-applications/{id}/approve`, `PATCH /api/v1/admin/provider-applications/{id}/reject`.
+* **Contenido:** Tabs/filtros por estado (`PENDIENTE`, `APROBADA`, `RECHAZADA`) con contador de pendientes · Tarjetas o tabla `.b2b-table` de empresas postulantes mostrando Razón Social, Nombre Comercial, RUC, ciudad, dirección, teléfono, correo corporativo, años en el mercado y fecha de solicitud · Botones `Aprobar` (con confirmación) y `Rechazar` (abriendo modal con motivo obligatorio).
+* **Puede hacer:** Evaluar postulaciones de nuevas empresas mayoristas, aprobarlas (habilitando su `PerfilProveedor` verificado y rol `ROLE_PROVEEDOR`) o rechazarlas dejando constancia del motivo.
+* **No puede hacer:** Aprobar una solicitud con RUC ya registrado por otro proveedor activo, modificar los datos fiscales declarados por el postulante ni eliminar físicamente el historial de solicitudes.
 
 ---
 
@@ -138,8 +146,8 @@
 
 | Nivel | Piezas del Módulo Administrador |
 | :--- | :--- |
-| **Átomos** | Badges semánticos (`ACTIVO`, `OCULTO_POR_ADMIN`, `BLOQUEADO`, `VERIFICADO`, `SUNAT ON`, `GRE ON`), botones COMPUNEX (`#1786B4`), inputs/selects con focus ring, iconos SVG Heroicons. |
-| **Moléculas** | `AdminFilterBarComponent` *(reutilizable: búsqueda + selects de filtro)*, `AdminConfirmReasonModalComponent` *(modal con motivo para bloqueos/moderación)*, tarjetas KPI, breadcrumbs, `ThemeToggleComponent`. |
-| **Organismos** | `AdminSidebarComponent`, `AdminSalesChartComponent`, `AdminCategoryChartComponent`, tablas `.b2b-table` paginadas, paneles de detalle de orden y proveedor, formulario de configuración comercial. |
+| **Átomos** | Badges semánticos (`ACTIVO`, `OCULTO_POR_ADMIN`, `BLOQUEADO`, `VERIFICADO`, `PENDIENTE`, `APROBADA`, `RECHAZADA`, `SUNAT ON`), botones COMPUNEX (`#1786B4`), inputs/selects con focus ring, iconos SVG Heroicons. |
+| **Moléculas** | `AdminFilterBarComponent` *(reutilizable: búsqueda + selects de filtro)*, `AdminConfirmReasonModalComponent` *(modal con motivo para bloqueos/moderación/rechazos)*, tarjetas KPI, breadcrumbs, `ThemeToggleComponent`. |
+| **Organismos** | `AdminSidebarComponent`, `AdminSalesChartComponent`, `AdminCategoryChartComponent`, tablas `.b2b-table` paginadas, bandeja de solicitudes de proveedores, paneles de detalle de orden y proveedor, formulario de configuración comercial. |
 | **Plantillas** | `AdminLayoutComponent` (Sidebar `w-64` fija/drawer + Topbar `h-16` + `<main max-w-[1440px]>`). |
-| **Páginas** | Las **12 pantallas** (`P-ADM-01` a `P-ADM-12`). |
+| **Páginas** | Las **13 pantallas** (`P-ADM-01` a `P-ADM-13`). |

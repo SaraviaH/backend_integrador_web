@@ -1,8 +1,9 @@
-# Contratos JSON Oficiales — Módulo Administrador (`12 Pantallas / 22 Endpoints`)
+# Contratos JSON Oficiales — Módulo Administrador (`13 Pantallas / 25 Endpoints`)
 
-> **Versión del Contrato:** `1.2.0-admin` (Fase 02 — Diseño congelado antes de implementar en `edisonDev`)  
+> **Versión del Contrato:** `1.3.0-admin` (Fase 02 — Diseño congelado antes de implementar en `edisonDev`)  
 > **Base URL:** `/api/v1/admin`  
-> **Autenticación:** `Authorization: Bearer <JWT>` con `rol = ADMIN`.
+> **Autenticación:** `Authorization: Bearer <JWT>` con `rol = ADMIN`.  
+> **Nota (`P-ADM-03`):** El apartado de Suscripciones SaaS SUNAT es **estrictamente simulado** (no se implementa integración real con SUNAT ni pasarela bancaria recurrente).
 
 ---
 
@@ -288,7 +289,65 @@ Retorna `text/csv; charset=UTF-8` (`compunex-auditoria-sistema.csv`).
 
 ---
 
-## 10. Reportes CSV Vigentes (`P-ADM-02`)
+## 10. Aprobación de Solicitudes de Nuevos Proveedores (`P-ADM-13`) *(🆕 Nuevos)*
+
+### `GET /api/v1/admin/provider-applications?estado=PENDIENTE&search=`
+**Response `200 OK`:**
+```json
+[
+  {
+    "solicitudId": 12,
+    "usuarioId": 9,
+    "razonSocial": "Importadora Andina Tech S.A.C.",
+    "nombreComercial": "Andina Hardware Mayorista",
+    "ruc": "20611223344",
+    "correoContacto": "ventas@andinahardware.pe",
+    "telefonoContacto": "+51 991 223 344",
+    "ciudad": "Arequipa",
+    "direccion": "Av. Ejército 710, Yanahuara",
+    "anosMercado": "5 años",
+    "estado": "PENDIENTE",
+    "motivoRechazo": null,
+    "fechaSolicitud": "2026-11-30T15:10:00Z",
+    "fechaRevision": null
+  }
+]
+```
+
+### `PATCH /api/v1/admin/provider-applications/{id}/approve`
+**Request:** `{ "observacion": "RUC validado y documentación conforme" }` *(opcional)*  
+**Response `200 OK`:**
+```json
+{
+  "solicitudId": 12,
+  "estado": "APROBADA",
+  "proveedorIdCreado": 4,
+  "mensaje": "Solicitud aprobada; perfil de proveedor habilitado.",
+  "fechaRevision": "2026-11-30T17:15:00Z"
+}
+```
+* **Regla:** Si el `ruc` ya existe en otro proveedor verificado, responde `409 Conflict`.
+
+### `PATCH /api/v1/admin/provider-applications/{id}/reject`
+**Request (`motivo` obligatorio):**
+```json
+{
+  "motivo": "El RUC declarado no corresponde al rubro de hardware o figura inactivo"
+}
+```
+**Response `200 OK`:**
+```json
+{
+  "solicitudId": 12,
+  "estado": "RECHAZADA",
+  "motivoRechazo": "El RUC declarado no corresponde al rubro de hardware o figura inactivo",
+  "fechaRevision": "2026-11-30T17:16:00Z"
+}
+```
+
+---
+
+## 11. Reportes CSV Vigentes (`P-ADM-02`)
 
 * `GET /api/v1/admin/reports/executive.csv` → `compunex-reporte-ejecutivo.csv`
 * `GET /api/v1/admin/reports/orders.csv` → `compunex-ordenes-b2b.csv`
@@ -296,7 +355,7 @@ Retorna `text/csv; charset=UTF-8` (`compunex-auditoria-sistema.csv`).
 
 ---
 
-## 11. Catálogo de Errores HTTP
+## 12. Catálogo de Errores HTTP
 
 | Código | Causa |
 | :---: | :--- |

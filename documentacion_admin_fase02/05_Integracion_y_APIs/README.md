@@ -1,12 +1,13 @@
-# 05. Integración e Interfaces — Mapa Completo de APIs del Administrador (`22 Endpoints`)
+# 05. Integración e Interfaces — Mapa Completo de APIs del Administrador (`25 Endpoints`)
 
 > **Fase:** 02. Diseño (Solo Diseño y Contratos JSON)  
 > **Base URL:** `http://localhost:8080/api/v1/admin`  
-> **Seguridad:** `Authorization: Bearer <JWT>` obligatorio con `ROLE_ADMIN`.
+> **Seguridad:** `Authorization: Bearer <JWT>` obligatorio con `ROLE_ADMIN`.  
+> **Nota:** Los endpoints de `subscriptions` (`#7`, `#8`) corresponden a **simulación comercial SaaS** (sin integración real con SUNAT ni pasarela real de cobros).
 
 ---
 
-## 1. Inventario Completo de Endpoints (`13 Vigentes/Modificados` + `9 Nuevos`)
+## 1. Inventario Completo de Endpoints (`13 Vigentes/Modificados` + `12 Nuevos`)
 
 ### A. Endpoints Existentes y Modificaciones Requeridas (`13`)
 
@@ -38,7 +39,10 @@
 | 19 | 🆕 Nuevo | `GET /api/v1/admin/audit-logs` | `P-ADM-11` | Consulta paginada y filtrable de `registros_auditoria`. |
 | 20 | 🆕 Nuevo | `GET /api/v1/admin/reports/audit.csv` | `P-ADM-02`, `11` | Exportación CSV de la bitácora de auditoría. |
 | 21 | 🆕 Nuevo | `GET /api/v1/admin/settings` | `P-ADM-12` | Leer parámetros comerciales globales de la plataforma. |
-| 22 | 🆕 Nuevo | `PUT /api/v1/admin/settings` | `P-ADM-12` | Actualizar parámetros comerciales globales (comisión, IGV, tarifas SaaS). |
+| 22 | 🆕 Nuevo | `PUT /api/v1/admin/settings` | `P-ADM-12` | Actualizar parámetros comerciales globales (comisión, IGV, tarifas SaaS simuladas). |
+| 23 | 🆕 Nuevo | `GET /api/v1/admin/provider-applications` | `P-ADM-13` | Listar solicitudes de incorporación de nuevos proveedores filtrables por estado (`PENDIENTE`, `APROBADA`, `RECHAZADA`). |
+| 24 | 🆕 Nuevo | `PATCH /api/v1/admin/provider-applications/{id}/approve` | `P-ADM-13` | Aprobar solicitud: habilita/verifica `PerfilProveedor` y asigna `ROLE_PROVEEDOR`. |
+| 25 | 🆕 Nuevo | `PATCH /api/v1/admin/provider-applications/{id}/reject` | `P-ADM-13` | Rechazar solicitud registrando motivo obligatorio (`motivoRechazo`). |
 
 ---
 

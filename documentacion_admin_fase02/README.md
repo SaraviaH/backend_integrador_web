@@ -2,7 +2,8 @@
 
 > **Metodología:** `Metodologia_SDLC_GitFlow_IA` — **Fase 02 (Solo Diseño y Contratos JSON)**  
 > **Rama de trabajo:** `edisonDev` *(solo documentación; sin cambios de código hasta aprobación)*  
-> **Alcance:** Consolidación completa del **Módulo Administrador (`ROLE_ADMIN`)**: **12 pantallas totales** (**7 implementadas con mejoras** + **5 pantallas nuevas diseñadas**) y **22 endpoints REST** documentados con contratos JSON.
+> **Alcance:** Consolidación completa del **Módulo Administrador (`ROLE_ADMIN`)**: **13 pantallas totales** (**7 implementadas con mejoras** + **6 pantallas nuevas diseñadas**) y **25 endpoints REST** documentados con contratos JSON.  
+> **Nota de simulación (`P-ADM-03`):** El módulo de **Suscripciones SaaS SUNAT/GRE** se documenta y opera únicamente como **simulación comercial** (sin integración real con servidores de SUNAT ni cobro recurrente bancario real).
 
 ---
 
@@ -50,7 +51,8 @@
 | **ADM-NEW-02** | Nueva Pantalla | `P-ADM-09` Ficha de Proveedor (`/admin/providers/:id`) | Perfil fiscal RUC, métricas comerciales del mayorista, estado SaaS y catálogo publicado. |
 | **ADM-NEW-03** | Nueva Pantalla | `P-ADM-10` Categorías y Subcategorías (`/admin/categories`) | CRUD completo de taxonomía de hardware con protección contra borrado si existen productos activos. |
 | **ADM-NEW-04** | Nueva Pantalla | `P-ADM-11` Bitácora de Auditoría (`/admin/audit`) | Consulta filtrable de `registros_auditoria` (`AuditAspect`) y exportación CSV de seguridad. |
-| **ADM-NEW-05** | Nueva Pantalla | `P-ADM-12` Configuración Comercial (`/admin/settings`) | Gestión centralizada de comisión B2B (`3.5%`), IGV (`18%`), tipo de cambio y tarifas de planes SaaS. |
+| **ADM-NEW-05** | Nueva Pantalla | `P-ADM-12` Configuración Comercial (`/admin/settings`) | Gestión centralizada de comisión B2B (`3.5%`), IGV (`18%`), tipo de cambio y tarifas simuladas de planes SaaS. |
+| **ADM-NEW-06** | Nueva Pantalla | `P-ADM-13` Aprobación de Nuevos Proveedores (`/admin/provider-applications`) | Bandeja de evaluación, aprobación o rechazo con motivo de empresas que solicitan convertirse en proveedor mayorista. |
 
 ---
 
