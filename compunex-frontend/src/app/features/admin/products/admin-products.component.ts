@@ -32,7 +32,7 @@ import { ToastStateService } from '../../../core/state/toast-state.service';
             type="text"
             [(ngModel)]="searchTerm"
             name="search"
-            placeholder="Buscar SKU, título o proveedor..."
+            placeholder="Buscar producto por título..."
             class="w-full sm:w-72 rounded-xl border border-[#CFE4EE] dark:border-[#1D4960] bg-[#F4F9FC] dark:bg-[#0A2535] px-3.5 py-2 text-xs text-[#04202E] dark:text-white placeholder:text-[#527588] focus:outline-none focus:ring-2 focus:ring-[#1786B4]"
           />
           <button
@@ -51,10 +51,10 @@ import { ToastStateService } from '../../../core/state/toast-state.service';
             <thead>
               <tr class="bg-[#E1F2FA] dark:bg-[#114662] text-[#0A3C55] dark:text-[#BCE6FA] border-b-2 border-[#7CC5E6] dark:border-[#2C7DA3] text-[11px] font-extrabold uppercase tracking-wider">
                 <th class="py-3 px-4">Producto</th>
-                <th class="py-3 px-4">Proveedor</th>
+                <th class="py-3 px-4">Formato / Lote</th>
                 <th class="py-3 px-4">Categoría</th>
-                <th class="py-3 px-4 text-right">Precio Ref.</th>
-                <th class="py-3 px-4 text-right">Stock</th>
+                <th class="py-3 px-4 text-right">Precio Unit.</th>
+                <th class="py-3 px-4 text-right">Total Lote</th>
                 <th class="py-3 px-4">Estado</th>
                 <th class="py-3 px-4 text-right">Moderación</th>
               </tr>
@@ -66,22 +66,23 @@ import { ToastStateService } from '../../../core/state/toast-state.service';
                     <p class="font-bold text-[#04202E] dark:text-white truncate">{{ prod.titulo }}</p>
                     <p class="text-[11px] text-[#527588] dark:text-[#B8DFEF]">{{ prod.modeloComercial }}</p>
                   </td>
-                  <td class="py-3 px-4 font-medium text-[#0A3C55] dark:text-[#E1F2FA]">
-                    {{ prod.proveedorRazonSocial }}
+                  <td class="py-3 px-4 text-[#0A3C55] dark:text-[#E1F2FA]">
+                    <p class="font-medium">{{ prod.tipoFormato || 'Lote B2B' }}</p>
+                    <p class="text-[11px] text-[#527588] dark:text-[#B8DFEF]">{{ prod.unidadesPorPaquete || prod.pedidoMinimo || '—' }}</p>
                   </td>
                   <td class="py-3 px-4 text-[#527588] dark:text-[#B8DFEF]">
                     {{ prod.categoriaNombre }}
                   </td>
-                  <td class="py-3 px-4 text-right font-mono font-bold text-[#04202E] dark:text-white">
+                  <td class="py-3 px-4 text-right font-mono font-bold text-[#04202E] dark:text-white whitespace-nowrap">
                     {{ prod.moneda || 'PEN' }} {{ prod.precioUnitarioRef | number:'1.2-2' }}
                   </td>
-                  <td class="py-3 px-4 text-right font-mono text-[#04202E] dark:text-white">
-                    {{ prod.stockDisponible }}
+                  <td class="py-3 px-4 text-right font-mono text-[#04202E] dark:text-white whitespace-nowrap">
+                    {{ prod.moneda || 'PEN' }} {{ prod.precioTotalRef | number:'1.2-2' }}
                   </td>
                   <td class="py-3 px-4">
                     <span
                       [class]="badgeClass(prod.estado)"
-                      class="inline-flex px-2 py-0.5 rounded-full border text-[10px] font-bold"
+                      class="inline-flex px-2 py-0.5 rounded-full border text-[10px] font-bold whitespace-nowrap"
                     >
                       {{ prod.estado }}
                     </span>
@@ -97,19 +98,19 @@ import { ToastStateService } from '../../../core/state/toast-state.service';
                           Activar
                         </button>
                       }
-                      @if (prod.estado !== 'OCULTO_ADMIN') {
+                      @if (prod.estado !== 'OCULTO_POR_ADMIN') {
                         <button
                           type="button"
-                          (click)="changeStatus(prod, 'OCULTO_ADMIN')"
+                          (click)="changeStatus(prod, 'OCULTO_POR_ADMIN')"
                           class="px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 text-[11px] font-semibold"
                         >
                           Ocultar
                         </button>
                       }
-                      @if (prod.estado !== 'DESHABILITADO') {
+                      @if (prod.estado !== 'DESHABILITADO_POR_PROVEEDOR') {
                         <button
                           type="button"
-                          (click)="changeStatus(prod, 'DESHABILITADO')"
+                          (click)="changeStatus(prod, 'DESHABILITADO_POR_PROVEEDOR')"
                           class="px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 text-[11px] font-semibold"
                         >
                           Deshabilitar
@@ -202,7 +203,7 @@ export class AdminProductsComponent implements OnInit {
   }
 
   public changeStatus(prod: AdminProductItem, nuevoEstado: string): void {
-    this.adminApi.updateProductStatus(prod.id, nuevoEstado, 'Moderado desde consola administrativa').subscribe({
+    this.adminApi.updateProductStatus(prod.id, nuevoEstado).subscribe({
       next: () => {
         this.products.update(list => list.map(p => (p.id === prod.id ? { ...p, estado: nuevoEstado } : p)));
         this.toast.success('Estado actualizado', `"${prod.titulo}" pasó a ${nuevoEstado}.`);
@@ -217,7 +218,7 @@ export class AdminProductsComponent implements OnInit {
     if (estado === 'ACTIVO') {
       return 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60';
     }
-    if (estado === 'OCULTO_ADMIN') {
+    if (estado === 'OCULTO_POR_ADMIN') {
       return 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60';
     }
     return 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60';

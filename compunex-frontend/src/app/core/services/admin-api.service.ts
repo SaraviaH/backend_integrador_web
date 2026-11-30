@@ -116,11 +116,13 @@ export interface AdminProductItem {
   titulo: string;
   categoriaNombre: string;
   modeloComercial: string;
+  tipoFormato: string | null;
+  unidadesPorPaquete: string | null;
+  pedidoMinimo: string | null;
   precioUnitarioRef: number;
+  precioTotalRef: number;
   moneda: string;
-  stockDisponible: number;
   estado: string;
-  proveedorRazonSocial: string;
 }
 
 export interface AdminProductPage {
@@ -184,8 +186,8 @@ export class AdminApiService {
     return this.http.get<AdminProductPage>(`${this.baseUrl}/products`, { params });
   }
 
-  public updateProductStatus(id: number, nuevoEstado: string, motivo = ''): Observable<unknown> {
-    return this.http.patch(`${this.baseUrl}/products/${id}/status`, { nuevoEstado, motivo });
+  public updateProductStatus(id: number, estado: string): Observable<unknown> {
+    return this.http.patch(`${this.baseUrl}/products/${id}/status`, { estado });
   }
 
   public downloadReport(type: 'executive' | 'orders' | 'subscriptions'): Observable<Blob> {
